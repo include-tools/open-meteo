@@ -1,0 +1,7 @@
+{
+  "module": "github.com/include-tools/open-meteo",
+  "name": "open-meteo",
+  "runtime": "typescript-sandbox",
+  "allowed_hosts": [],
+  "tools": []
+}

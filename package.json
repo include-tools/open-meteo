@@ -1,0 +1,11 @@
+{
+  "name": "open-meteo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
