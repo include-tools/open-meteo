@@ -32,10 +32,8 @@ the documented usage limits instead of silently hammering the upstream.
 ## Quickstart
 
 ```sh
-git clone https://github.com/include-tools/open-meteo
-cd open-meteo
-toolbox install     # resolves the toolset (toolbox.toolset.json)
-claude              # .mcp.json exposes the tools via `toolbox codemode mcp`
+toolbox install github.com/include-tools/open-meteo@v0.1.0   # adds it to ./toolbox.toolset.json
+claude   # with an .mcp.json exposing `toolbox codemode mcp`
 ```
 
 Then just ask: *"Compare this week's forecast for Amsterdam against the
