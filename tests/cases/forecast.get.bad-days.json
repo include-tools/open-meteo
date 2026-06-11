@@ -1,0 +1,14 @@
+{
+  "name": "forecast.get rejects forecast_days above 16 before any call",
+  "tool": "forecast.get",
+  "args": {
+    "location": { "points": [ { "latitude": 52.52, "longitude": 13.41 } ] },
+    "daily": { "$set": ["temperature_2m_max"] },
+    "forecast_days": 17
+  },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

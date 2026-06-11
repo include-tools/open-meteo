@@ -1,0 +1,10 @@
+{
+  "name": "geocoding.search rejects an over-limit count before any call",
+  "tool": "geocoding.search",
+  "args": { "name": "Berlin", "count": 500 },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

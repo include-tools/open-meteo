@@ -1,0 +1,14 @@
+{
+  "name": "flood.get rejects forecast_days above 210 before any call",
+  "tool": "flood.get",
+  "args": {
+    "location": { "points": [ { "latitude": 48.0, "longitude": 11.0 } ] },
+    "daily": { "$set": ["river_discharge"] },
+    "forecast_days": 211
+  },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

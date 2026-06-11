@@ -1,0 +1,16 @@
+{
+  "name": "climate.get rejects an unknown model before any call",
+  "tool": "climate.get",
+  "args": {
+    "location": { "points": [ { "latitude": 48.0, "longitude": 11.0 } ] },
+    "start": { "$date": "2030-01-01T00:00:00Z" },
+    "end": { "$date": "2050-01-01T00:00:00Z" },
+    "models": { "$set": ["NOT_A_MODEL"] },
+    "daily": { "$set": ["temperature_2m_max"] }
+  },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

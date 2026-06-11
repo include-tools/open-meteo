@@ -1,0 +1,33 @@
+{
+  "name": "forecast.get normalizes a multi-point response into a locations array",
+  "tool": "forecast.get",
+  "args": {
+    "location": { "points": [ { "latitude": 52.52, "longitude": 13.41 }, { "latitude": 48.0, "longitude": 11.0 } ] },
+    "current": { "$set": ["temperature_2m"] }
+  },
+  "fixtures": [
+    {
+      "pattern": "api.open-meteo.com/v1/forecast",
+      "json": [
+        {
+          "latitude": 52.52, "longitude": 13.41, "elevation": 38.0, "generationtime_ms": 0.2,
+          "utc_offset_seconds": 0, "timezone": "GMT", "timezone_abbreviation": "GMT",
+          "current": { "time": "2026-06-11T12:00", "interval": 900, "temperature_2m": 18.5 },
+          "current_units": { "temperature_2m": "°C" }
+        },
+        {
+          "latitude": 48.0, "longitude": 11.0, "elevation": 519.0, "generationtime_ms": 0.2,
+          "utc_offset_seconds": 0, "timezone": "GMT", "timezone_abbreviation": "GMT",
+          "current": { "time": "2026-06-11T12:00", "interval": 900, "temperature_2m": 20.1 },
+          "current_units": { "temperature_2m": "°C" }
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "contains": ["\"locations_returned\":2", "\"estimated_api_calls\":2", "18.5", "20.1"],
+    "calls": [
+      { "method": "GET", "host": "api.open-meteo.com", "path": "/v1/forecast" }
+    ]
+  }
+}

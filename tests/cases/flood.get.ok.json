@@ -1,0 +1,25 @@
+{
+  "name": "flood.get returns daily river discharge",
+  "tool": "flood.get",
+  "args": {
+    "location": { "points": [ { "latitude": 48.0, "longitude": 11.0 } ] },
+    "daily": { "$set": ["river_discharge"] }
+  },
+  "fixtures": [
+    {
+      "pattern": "flood-api.open-meteo.com/v1/flood",
+      "json": {
+        "latitude": 48.0, "longitude": 11.0, "generationtime_ms": 0.1,
+        "utc_offset_seconds": 0, "timezone": "GMT", "timezone_abbreviation": "GMT",
+        "daily": { "time": ["2026-06-11", "2026-06-12"], "river_discharge": [120.5, 130.2] },
+        "daily_units": { "river_discharge": "m³/s" }
+      }
+    }
+  ],
+  "expect": {
+    "contains": ["\"status\":\"success\"", "river_discharge", "120.5"],
+    "calls": [
+      { "method": "GET", "host": "flood-api.open-meteo.com", "path": "/v1/flood" }
+    ]
+  }
+}

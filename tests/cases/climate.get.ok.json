@@ -1,0 +1,28 @@
+{
+  "name": "climate.get returns a daily CMIP6 projection for one model",
+  "tool": "climate.get",
+  "args": {
+    "location": { "points": [ { "latitude": 48.0, "longitude": 11.0 } ] },
+    "start": { "$date": "2030-01-01T00:00:00Z" },
+    "end": { "$date": "2050-01-01T00:00:00Z" },
+    "models": { "$set": ["MRI_AGCM3_2_S"] },
+    "daily": { "$set": ["temperature_2m_max"] }
+  },
+  "fixtures": [
+    {
+      "pattern": "climate-api.open-meteo.com/v1/climate",
+      "json": {
+        "latitude": 48.0, "longitude": 11.0, "elevation": 519.0, "generationtime_ms": 1.0,
+        "utc_offset_seconds": 0, "timezone": "GMT", "timezone_abbreviation": "GMT",
+        "daily": { "time": ["2030-01-01", "2040-01-01", "2050-01-01"], "temperature_2m_max": [10.1, 11.2, 12.3] },
+        "daily_units": { "temperature_2m_max": "°C" }
+      }
+    }
+  ],
+  "expect": {
+    "contains": ["\"status\":\"success\"", "temperature_2m_max", "Date(2030-01-01T00:00:00Z)"],
+    "calls": [
+      { "method": "GET", "host": "climate-api.open-meteo.com", "path": "/v1/climate" }
+    ]
+  }
+}

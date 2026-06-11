@@ -2,6 +2,27 @@
   "module": "github.com/include-tools/open-meteo",
   "name": "open-meteo",
   "runtime": "typescript-sandbox",
-  "allowed_hosts": [],
-  "tools": []
+  "additionalTypeScriptGlobs": ["lib/**/*.ts"],
+  "allowed_hosts": [
+    "api.open-meteo.com",
+    "archive-api.open-meteo.com",
+    "ensemble-api.open-meteo.com",
+    "climate-api.open-meteo.com",
+    "marine-api.open-meteo.com",
+    "air-quality-api.open-meteo.com",
+    "flood-api.open-meteo.com",
+    "geocoding-api.open-meteo.com"
+  ],
+  "tools": [
+    { "entry_ts": "tools/geocoding.search.ts" },
+    { "entry_ts": "tools/geocoding.get.ts" },
+    { "entry_ts": "tools/forecast.get.ts" },
+    { "entry_ts": "tools/archive.get.ts" },
+    { "entry_ts": "tools/climate.get.ts" },
+    { "entry_ts": "tools/airquality.get.ts" },
+    { "entry_ts": "tools/marine.get.ts" },
+    { "entry_ts": "tools/flood.get.ts" },
+    { "entry_ts": "tools/ensemble.get.ts" },
+    { "entry_ts": "tools/elevation.get.ts" }
+  ]
 }

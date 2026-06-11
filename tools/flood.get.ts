@@ -1,0 +1,96 @@
+import {
+  Query,
+  assertDayCount,
+  assertRange,
+  assertVariableBudget,
+  buildTimeWindow,
+  csv,
+  omError,
+  runWeather,
+  validateLocation,
+  validateVariables,
+  HOST_FLOOD,
+  MAX_POINTS,
+  MAX_TIME_STEPS,
+  type LocationInput,
+  type RequestedLimits,
+  type WeatherResult,
+} from "../lib/openmeteo.ts";
+import { FLOOD_VARS } from "../lib/vocab.ts";
+
+/**
+ * GloFAS river-discharge (daily) for flood awareness — flag elevated discharge,
+ * optionally with ensemble percentiles. This is hydrological discharge (m³/s),
+ * not rainfall. Ensemble-statistic variables are forecast-only and may be null
+ * for purely historical ranges.
+ *
+ * @param location `{ points: [...] }` (1..50) or `{ place, countryCode? }`.
+ * @param daily Required set of river-discharge variable names: river_discharge,
+ *   river_discharge_mean/_median/_max/_min/_p25/_p75.
+ * @param forecast_days Future days. Default 92, range 0..210.
+ * @param past_days Past days. Default 0, range 0..92.
+ * @param ensemble When true, all forecast ensemble members are returned. Default false.
+ * @param start Start date of an explicit date range (data from 1984-01-01).
+ * @param end End date of an explicit date range.
+ * @param cell_selection "nearest" (default), "land", or "sea".
+ * @effect readOnly
+ */
+export default async function tool(
+  location: LocationInput,
+  daily: Set<string>,
+  forecast_days?: number,
+  past_days?: number,
+  ensemble?: boolean,
+  start?: Date,
+  end?: Date,
+  cell_selection?: "land" | "sea" | "nearest",
+): Promise<WeatherResult> {
+  if (!(daily instanceof Set) || daily.size === 0) {
+    throw omError("invalid_input", "daily is required and must be a non-empty set of variable names");
+  }
+  validateVariables(daily, FLOOD_VARS, "daily", false);
+  assertDayCount(forecast_days, 0, 210, "forecast_days");
+  assertDayCount(past_days, 0, 92, "past_days");
+
+  const variableCount = daily.size;
+  assertVariableBudget(variableCount);
+
+  const usedRange = !!(start && end);
+  const q = new Query();
+  q.set("daily", csv(daily));
+  if (ensemble === true) q.set("ensemble", "true");
+  q.set("cell_selection", cell_selection ?? "nearest");
+
+  const window = usedRange
+    ? { start, end }
+    : { forecast_days: forecast_days ?? 92, past_days: past_days ?? 0 };
+  const spanDays = buildTimeWindow(q, window);
+
+  const requested = { current: false, hourly: false, daily: true, minutely_15: false };
+
+  const locationCount = validateLocation(location, true).count;
+  assertRange(requested, spanDays, locationCount);
+
+  const requestedLimits: RequestedLimits = {
+    locations: locationCount,
+    variables: variableCount,
+    forecast_days: usedRange ? null : forecast_days ?? 92,
+    past_days: usedRange ? null : past_days ?? 0,
+    start: start ?? null,
+    end: end ?? null,
+    max_points: MAX_POINTS,
+    max_time_steps: MAX_TIME_STEPS,
+  };
+
+  return runWeather({
+    host: HOST_FLOOD,
+    path: "/v1/flood",
+    location,
+    allowPlace: true,
+    query: q,
+    requested,
+    variableCount,
+    spanDays,
+    requestedLimits,
+  });
+}

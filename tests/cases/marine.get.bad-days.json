@@ -1,0 +1,14 @@
+{
+  "name": "marine.get rejects forecast_days above 8 before any call",
+  "tool": "marine.get",
+  "args": {
+    "location": { "points": [ { "latitude": 54.0, "longitude": 8.0 } ] },
+    "hourly": { "$set": ["wave_height"] },
+    "forecast_days": 9
+  },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

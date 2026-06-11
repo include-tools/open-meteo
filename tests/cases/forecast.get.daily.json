@@ -1,0 +1,36 @@
+{
+  "name": "forecast.get parses a daily block with dates, units, and weather descriptions",
+  "tool": "forecast.get",
+  "args": {
+    "location": { "points": [ { "latitude": 52.52, "longitude": 13.41 } ] },
+    "daily": { "$set": ["weather_code", "temperature_2m_max", "sunrise"] },
+    "forecast_days": 3
+  },
+  "fixtures": [
+    {
+      "pattern": "api.open-meteo.com/v1/forecast",
+      "json": {
+        "latitude": 52.52,
+        "longitude": 13.41,
+        "elevation": 38.0,
+        "generationtime_ms": 0.3,
+        "utc_offset_seconds": 0,
+        "timezone": "GMT",
+        "timezone_abbreviation": "GMT",
+        "daily": {
+          "time": ["2026-06-11", "2026-06-12", "2026-06-13"],
+          "weather_code": [0, 61, 95],
+          "temperature_2m_max": [22.1, 19.8, 24.5],
+          "sunrise": ["2026-06-11T04:43", "2026-06-12T04:43", "2026-06-13T04:42"]
+        },
+        "daily_units": { "temperature_2m_max": "°C", "weather_code": "wmo code" }
+      }
+    }
+  ],
+  "expect": {
+    "contains": ["temperature_2m_max", "Clear sky", "Rain: slight", "Thunderstorm: slight or moderate", "Date(2026-06-11T00:00:00Z)", "Date(2026-06-11T04:43:00Z)"],
+    "calls": [
+      { "method": "GET", "host": "api.open-meteo.com", "path": "/v1/forecast" }
+    ]
+  }
+}

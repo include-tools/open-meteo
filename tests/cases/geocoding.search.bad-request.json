@@ -1,0 +1,15 @@
+{
+  "name": "geocoding.search maps HTTP 400 to bad_request with the upstream reason",
+  "tool": "geocoding.search",
+  "args": { "name": "Berlin" },
+  "fixtures": [
+    {
+      "pattern": "geocoding-api.open-meteo.com/v1/search",
+      "status": 400,
+      "json": { "error": true, "reason": "Invalid language parameter" }
+    }
+  ],
+  "expect": {
+    "errorContains": "bad_request: Invalid language parameter"
+  }
+}

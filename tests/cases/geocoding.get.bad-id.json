@@ -1,0 +1,10 @@
+{
+  "name": "geocoding.get rejects a non-positive id without calling upstream",
+  "tool": "geocoding.get",
+  "args": { "id": -5 },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "ensemble.get requires at least one model before any call",
+  "tool": "ensemble.get",
+  "args": {
+    "location": { "points": [ { "latitude": 52.52, "longitude": 13.41 } ] },
+    "models": { "$set": [] },
+    "hourly": { "$set": ["temperature_2m"] }
+  },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

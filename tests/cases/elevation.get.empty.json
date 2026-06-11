@@ -1,0 +1,10 @@
+{
+  "name": "elevation.get rejects an empty points array without calling upstream",
+  "tool": "elevation.get",
+  "args": { "points": [] },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "forecast.get resolves a place first, then fetches the forecast in order",
+  "tool": "forecast.get",
+  "args": {
+    "location": { "place": "Berlin" },
+    "current": { "$set": ["temperature_2m"] }
+  },
+  "fixtures": [
+    {
+      "pattern": "geocoding-api.open-meteo.com/v1/search",
+      "json": {
+        "results": [
+          { "id": 2950159, "name": "Berlin", "latitude": 52.52, "longitude": 13.41, "country": "Germany", "country_code": "DE", "admin1": "Land Berlin", "population": 3426354 }
+        ]
+      }
+    },
+    {
+      "pattern": "api.open-meteo.com/v1/forecast",
+      "json": {
+        "latitude": 52.52,
+        "longitude": 13.41,
+        "elevation": 38.0,
+        "generationtime_ms": 0.2,
+        "utc_offset_seconds": 0,
+        "timezone": "GMT",
+        "timezone_abbreviation": "GMT",
+        "current": { "time": "2026-06-11T12:00", "interval": 900, "temperature_2m": 18.5 },
+        "current_units": { "temperature_2m": "°C" }
+      }
+    }
+  ],
+  "expect": {
+    "contains": ["\"source\":\"geocoded\"", "\"name\":\"Berlin\"", "\"status\":\"success\""],
+    "calls": [
+      { "method": "GET", "host": "geocoding-api.open-meteo.com", "path": "/v1/search" },
+      { "method": "GET", "host": "api.open-meteo.com", "path": "/v1/forecast" }
+    ]
+  }
+}
