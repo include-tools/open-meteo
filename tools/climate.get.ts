@@ -37,7 +37,6 @@ const CLIMATE_LATEST = Date.parse("2050-01-01T00:00:00Z");
  * @param temperature_unit "celsius" (default) or "fahrenheit".
  * @param wind_speed_unit "kmh" (default), "ms", "mph", or "kn".
  * @param precipitation_unit "mm" (default) or "inch".
- * @param timezone IANA timezone name or "auto". Default "auto".
  * @param disable_bias_correction When true, disables ERA5-Land statistical
  *   downscaling/bias correction. Default false.
  * @effect readOnly
@@ -51,7 +50,6 @@ export default async function tool(
   temperature_unit?: "celsius" | "fahrenheit",
   wind_speed_unit?: "kmh" | "ms" | "mph" | "kn",
   precipitation_unit?: "mm" | "inch",
-  timezone?: string,
   disable_bias_correction?: boolean,
 ): Promise<WeatherResult> {
   if (!(models instanceof Set) || models.size === 0) {
@@ -88,12 +86,11 @@ export default async function tool(
   q.set("temperature_unit", temperature_unit ?? "celsius");
   q.set("wind_speed_unit", wind_speed_unit ?? "kmh");
   q.set("precipitation_unit", precipitation_unit ?? "mm");
-  q.set("timezone", timezone ?? "auto");
   if (disable_bias_correction === true) q.set("disable_bias_correction", "true");
 
   const spanDays = buildTimeWindow(q, { start, end });
 
-  const requested = { current: false, hourly: false, daily: true, minutely_15: false };
+  const requested = { current: false, hourly: false, daily: true };
 
   const locationCount = validateLocation(location, true).count;
   assertRange(requested, dateDiffDays(start, end) + 1, locationCount);

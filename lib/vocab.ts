@@ -39,6 +39,9 @@ const FORECAST_CURRENT = [
   "pressure_msl", "surface_pressure", "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
 ];
 
+export const FORECAST_HOURLY_VARS = new Set<string>(FORECAST_HOURLY);
+export const FORECAST_DAILY_VARS = new Set<string>(FORECAST_DAILY);
+export const FORECAST_CURRENT_VARS = new Set<string>(FORECAST_CURRENT);
 export const FORECAST_VARS = new Set<string>([...FORECAST_HOURLY, ...FORECAST_DAILY, ...FORECAST_CURRENT]);
 
 // --- Archive: forecast vocabulary + reanalysis soil-layer names ---
@@ -104,6 +107,9 @@ const MARINE_DAILY = [
   "wind_wave_peak_period_max", "swell_wave_peak_period_max",
 ];
 
+export const MARINE_CURRENT_VARS = new Set<string>(MARINE_HOURLY);
+export const MARINE_HOURLY_VARS = new Set<string>(MARINE_HOURLY);
+export const MARINE_DAILY_VARS = new Set<string>(MARINE_DAILY);
 export const MARINE_VARS = new Set<string>([...MARINE_HOURLY, ...MARINE_DAILY]);
 
 // --- Flood (daily river discharge) ---

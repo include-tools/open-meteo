@@ -43,7 +43,7 @@ Then just ask: *"Compare this week's forecast for Amsterdam against the
 
 | Tool | Does | Bounds |
 |---|---|---|
-| `forecast.get` | Current / 15-minutely / hourly / daily forecast | `forecast_days` ≤ 16, `past_days` ≤ 92, ≤ 50 locations |
+| `forecast.get` | Current / hourly / daily forecast | `forecast_days` ≤ 16, `past_days` ≤ 92, ≤ 50 locations |
 | `archive.get` | Historical reanalysis time series | data back to 1940, same envelope as forecast |
 | `climate.get` | CMIP6 climate projections | 1950–2050, daily only, explicit `models` |
 | `airquality.get` | Pollutants, AQI, pollen | `forecast_days` ≤ 7 |

@@ -19,22 +19,21 @@ import {
   type RequestedLimits,
   type WeatherResult,
 } from "../lib/openmeteo.ts";
-import { FORECAST_VARS } from "../lib/vocab.ts";
+import { FORECAST_CURRENT_VARS, FORECAST_DAILY_VARS, FORECAST_HOURLY_VARS } from "../lib/vocab.ts";
 
 /**
- * Current conditions and short-term forecast (current / hourly / daily /
- * 15-minutely), including solar-radiation variables, for one location or a small
- * batch of points. Pass coordinates via `location.points` or a single
- * `location.place` (resolved with one geocoding lookup). Choose variables
- * explicitly as Sets; unknown names are rejected before any network call. Times
- * are real Dates; weather_code series carry human descriptions.
+ * Current conditions and short-term forecast (current / hourly / daily),
+ * including solar-radiation variables, for one location or a small batch of
+ * points. Pass coordinates via `location.points` or a single `location.place`
+ * (resolved with one geocoding lookup). Choose variables explicitly as Sets;
+ * unknown names are rejected before any network call. Times are real Dates;
+ * weather_code series carry human descriptions.
  *
  * @param location Either `{ points: [{latitude, longitude, elevation?}, ...] }`
  *   (1..50) or `{ place: "Berlin", countryCode?: "DE" }`.
  * @param current Current-condition variable names.
  * @param hourly Hourly variable names (incl. solar and pressure-level).
  * @param daily Daily variable names (set `timezone` when using these).
- * @param minutely_15 15-minutely variable names (select regions only).
  * @param forecast_days Future days to return. Default 7, range 0..16.
  * @param past_days Recent past days to include. Default 0, range 0..92.
  * @param forecast_hours Future hours to return (>0; overrides the day range).
@@ -58,7 +57,6 @@ export default async function tool(
   current?: Set<string>,
   hourly?: Set<string>,
   daily?: Set<string>,
-  minutely_15?: Set<string>,
   forecast_days?: number,
   past_days?: number,
   forecast_hours?: number,
@@ -76,11 +74,10 @@ export default async function tool(
   cell_selection?: "land" | "sea" | "nearest",
   models?: Set<string>,
 ): Promise<WeatherResult> {
-  assertAtLeastOneBlock([current, hourly, daily, minutely_15], "current, hourly, daily, minutely_15");
-  validateVariables(current, FORECAST_VARS, "current", true);
-  validateVariables(hourly, FORECAST_VARS, "hourly", true);
-  validateVariables(daily, FORECAST_VARS, "daily", true);
-  validateVariables(minutely_15, FORECAST_VARS, "minutely_15", true);
+  assertAtLeastOneBlock([current, hourly, daily], "current, hourly, daily");
+  validateVariables(current, FORECAST_CURRENT_VARS, "current", false);
+  validateVariables(hourly, FORECAST_HOURLY_VARS, "hourly", true);
+  validateVariables(daily, FORECAST_DAILY_VARS, "daily", false);
   assertDayCount(forecast_days, 0, 16, "forecast_days");
   assertDayCount(past_days, 0, 92, "past_days");
   assertPositiveInt(forecast_hours, "forecast_hours");
@@ -88,7 +85,7 @@ export default async function tool(
   assertPositiveInt(forecast_minutely_15, "forecast_minutely_15");
   assertPositiveInt(past_minutely_15, "past_minutely_15");
 
-  const variableCount = distinctVariableCount(current, hourly, daily, minutely_15);
+  const variableCount = distinctVariableCount(current, hourly, daily);
   assertVariableBudget(variableCount);
 
   const window = {
@@ -112,7 +109,6 @@ export default async function tool(
   if (current && current.size > 0) q.set("current", csv(current));
   if (hourly && hourly.size > 0) q.set("hourly", csv(hourly));
   if (daily && daily.size > 0) q.set("daily", csv(daily));
-  if (minutely_15 && minutely_15.size > 0) q.set("minutely_15", csv(minutely_15));
   q.set("timezone", timezone ?? "auto");
   q.set("temperature_unit", temperature_unit ?? "celsius");
   q.set("wind_speed_unit", wind_speed_unit ?? "kmh");
@@ -126,10 +122,9 @@ export default async function tool(
     current: !!current && current.size > 0,
     hourly: !!hourly && hourly.size > 0,
     daily: !!daily && daily.size > 0,
-    minutely_15: !!minutely_15 && minutely_15.size > 0,
   };
 
-  const locationCount = validateLocation(location, true).count;
+  const locationCount = validateLocation(location, true, true).count;
   assertRange(requested, spanDays, locationCount);
 
   const usedRange = !!(start && end);
@@ -154,5 +149,6 @@ export default async function tool(
     variableCount,
     spanDays,
     requestedLimits,
+    allowElevationOverride: true,
   });
 }

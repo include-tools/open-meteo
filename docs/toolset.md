@@ -37,9 +37,11 @@ call that reports exactly which location it resolved.
   You never format `yyyy-mm-dd` strings or parse ISO arrays. Outputs also carry the raw
   `timezone`, `utc_offset_seconds`, and `timezone_abbreviation` so you can render local
   wall-clock time when needed.
-- **Set `timezone` when you read `daily`.** The default is `auto` (resolve timezone from the
-  coordinates) precisely because the docs warn that daily aggregates without a timezone get
-  misaligned day boundaries. Override only with intent.
+- **Set `timezone` when a daily-capable tool exposes it.** Forecast, Archive, Marine, and
+  Ensemble default to `auto` (resolve timezone from coordinates) because the docs warn that
+  daily aggregates without a timezone get misaligned day boundaries. Climate does not expose
+  a timezone input in this package because the Climate research does not document that request
+  parameter. Override only with intent.
 - **Mind the cost.** A request is not always one "API call": > 10 variables or > 2 weeks for a
   single location counts as multiple calls, multiplied by location count. Every data tool
   returns `actual_counts.estimated_api_calls` so you can stay under the documented limits
@@ -61,13 +63,15 @@ envelope. The toolset models these as the following concepts.
 GeoPoint = {
   latitude: number          // WGS84, required, -90..90
   longitude: number         // WGS84, required, -180..180
-  elevation?: number        // optional override of the 90 m DEM; NaN disables downscaling
+  elevation?: number        // forecast.get/archive.get only; finite override, or NaN to disable downscaling
 }
 ```
 
-`elevation` is only honoured when a request resolves to a **single** point (the upstream
-`elevation` parameter is scalar); supplying it alongside multiple points is an `invalid_input`
-error.
+`elevation` is only honoured by `forecast.get` and `archive.get`, the two researched endpoints
+that document an `elevation` request parameter, and only when a request resolves to a
+**single** point (the upstream parameter is scalar). Supplying it to `climate.get`,
+`airquality.get`, `marine.get`, `flood.get`, or `ensemble.get`, or supplying it alongside
+multiple points, is `invalid_input` before any host call.
 
 ### LocationInput (input, discriminated union)
 
@@ -143,7 +147,6 @@ WeatherLocationResult = {
   current: TimeSeries | null         // null unless current variables requested
   hourly: TimeSeries | null          // null unless hourly variables requested
   daily: TimeSeries | null           // null unless daily variables requested
-  minutely_15: TimeSeries | null     // forecast.get only; null otherwise
 }
 ```
 
@@ -155,7 +158,7 @@ outputs. Field meanings are defined per tool; the common weather shape is:
 ```
 RequestedLimits = {
   locations: number                  // count of points queried (place => 1)
-  variables: number                  // total distinct variable names across current+hourly+daily(+minutely_15)
+  variables: number                  // total distinct variable names across current+hourly+daily
   forecast_days: number | null       // as requested or defaulted; null when a start/end range was used
   past_days: number | null
   start: Date | null                 // when a date/hour range was used
@@ -249,7 +252,7 @@ the message). Mapping:
 
 | `code` | Trigger | Notes |
 |--------|---------|-------|
-| `invalid_input` | Local validation fails (unknown variable, bad range, > `MAX_POINTS`, `place` + elevation, missing required `models`, out-of-range day count) | **No** host call is made. Message names the offending field/values. |
+| `invalid_input` | Local validation fails (unknown variable, bad range, > `MAX_POINTS`, unsupported elevation override, missing required `models`, out-of-range day count) | **No** host call is made. Message names the offending field/values. |
 | `range_too_large` | Estimated steps × locations > `MAX_TIME_STEPS` | No host call. |
 | `location_not_found` | `place` resolves to zero geocoding matches | The geocoding call was made; no data call follows. |
 | `bad_request` | Upstream HTTP **400** `{ "error": true, "reason": "…" }` | `reason` is surfaced verbatim in the message. |
@@ -286,8 +289,8 @@ Declared unsupported, with the documented reason; tools must not invent these:
   *names* only; weather endpoints require explicit coordinates.
 - **Pagination beyond 100 geocoding results** — no offset/cursor exists; surfaced as a
   `truncated` flag, not faked paging.
-- **Sub-15-minute / real-time station observations** — data is model output; finest documented
-  resolution is 15-minutely in select regions.
+- **Sub-15-minute / real-time station observations** — data is model output; the researched
+  Forecast API only documents 15-minute step-count controls, not a station-observation feed.
 - **Commercial tier (`apikey`, `customer-` hosts)**, **`protobuf` geocoding format**, and
   **CSV/XLSX download formats** — out of the free-JSON scope this package targets.
 - **A historical archive for air-quality or marine** beyond each endpoint's `past_days` window
@@ -301,7 +304,7 @@ Declared unsupported, with the documented reason; tools must not invent these:
 |------|---------|---------|-----------|
 | `geocoding.search` | Place name → ranked candidate locations (the entry point) | `geocoding-api` | `readOnly` |
 | `geocoding.get` | Fetch one location record by numeric `id` | `geocoding-api` | `readOnly` |
-| `forecast.get` | Current + short-term forecast (current/hourly/daily/15-min), incl. solar | `api` (+`geocoding-api` for `place`) | `readOnly` |
+| `forecast.get` | Current + short-term forecast (current/hourly/daily), incl. solar | `api` (+`geocoding-api` for `place`) | `readOnly` |
 | `archive.get` | Historical weather for a past date range (back to 1940) | `archive-api` (+`geocoding-api`) | `readOnly` |
 | `climate.get` | Downscaled CMIP6 climate projection (daily, 1950–2050) | `climate-api` (+`geocoding-api`) | `readOnly` |
 | `airquality.get` | Air pollution, pollen, and AQI | `air-quality-api` (+`geocoding-api`) | `readOnly` |
@@ -434,7 +437,10 @@ cached result may go stale and callers may need to refetch (same reasoning as `i
 **Fixture / host-call grounding.**
 - *Success:* `id=2950159` → 1 call, `GET`, host `geocoding-api.open-meteo.com`, path `/v1/get`,
   query `id=2950159`, no `apikey`; assert `result.name="Berlin"`.
-- *Error:* HTTP 400 fixture → `bad_request`.
+- *Boundary validation:* `id=0`, a negative id, or a non-integer id → `invalid_input`,
+  exactly **0** host calls.
+- *No record / error:* unknown id with HTTP 400 fixture → `bad_request`, exactly 1 call,
+  `GET geocoding-api.open-meteo.com/v1/get`, query contains that id.
 
 **Implementation notes.** Shares the `GeocodeRecord` normaliser with `geocoding.search`.
 
@@ -443,7 +449,7 @@ cached result may go stale and callers may need to refetch (same reasoning as `i
 ### forecast.get
 
 **Purpose.** The primary tool: current conditions and short-term forecast (current / hourly /
-daily / 15-minutely) for one or more locations, including solar-radiation variables. Powers
+daily) for one or more locations, including solar-radiation variables. Powers
 UC 3–7, 16, 17 ("current conditions", "the week", "when will it rain", jacket/sunscreen advice,
 sunrise/sunset, solar irradiance, localized units).
 
@@ -459,7 +465,6 @@ location: LocationInput            // required; points[] (1..50) or { place, cou
 current?: Set<string>              // current-condition variable names
 hourly?: Set<string>               // hourly variable names (incl. solar + pressure-level)
 daily?: Set<string>                // daily variable names (timezone strongly recommended)
-minutely_15?: Set<string>          // 15-minutely variables (select regions only)
 forecast_days?: number             // default 7; 0..16
 past_days?: number                 // default 0; 0..92
 forecast_hours?: number; past_hours?: number          // >0; overrides day range when set
@@ -474,12 +479,13 @@ cell_selection?: "land" | "sea" | "nearest"        // default "land"
 models?: Set<string>               // default Best Match ("auto")
 ```
 
-Validation (all pre-call): at least one of `current`/`hourly`/`daily`/`minutely_15` must be
+Validation (all pre-call): at least one of `current`/`hourly`/`daily` must be
 non-empty (`invalid_input` otherwise); every variable name must be in the known Forecast
 vocabulary (below) or `invalid_input` listing the bad names; `forecast_days` 0..16 and
-`past_days` 0..92 or `invalid_input`; `points` length 1..50; `place`+per-point `elevation` →
-`invalid_input`; estimated steps × locations ≤ 200 000 or `range_too_large`; total distinct
-variables ≤ 60.
+`past_days` 0..92 or `invalid_input`; `forecast_hours`/`past_hours` and
+`forecast_minutely_15`/`past_minutely_15`, when supplied, must be positive integers; `points`
+length 1..50; per-point `elevation` is valid only for a single explicit point; estimated
+steps × locations ≤ 200 000 or `range_too_large`; total distinct variables ≤ 60.
 
 **Known variables.** *Hourly:* `temperature_2m`, `relative_humidity_2m`, `dew_point_2m`,
 `apparent_temperature`, `precipitation`, `rain`, `showers`, `snowfall`, `snow_depth`,
@@ -515,10 +521,9 @@ docs; pressure-level names are validated by pattern.)
 ```
 
 `WeatherLocationResult`, `TimeSeries`, `ResolvedLocation`, `RequestedLimits`, `ActualCounts`
-are exactly as defined in **Resource and concept model**. `minutely_15` is populated only when
-`minutely_15` variables were requested (else `null`); `sunrise`/`sunset` appear inside the
-`daily` `TimeSeries` `values` as `Date`-bearing series. `weather_code` series additionally
-populate `descriptions`.
+are exactly as defined in **Resource and concept model**. `sunrise`/`sunset` appear inside
+the `daily` `TimeSeries` `values` as `Date`-bearing series. `weather_code` series
+additionally populate `descriptions`.
 
 **Bounds and truncation.** `forecast_days` ≤ 16, `past_days` ≤ 92 (documented); `points` ≤ 50,
 steps × locations ≤ 200 000, variables ≤ 60 (self-imposed). No silent truncation: an
@@ -527,7 +532,7 @@ over-limit request is rejected pre-call. The full requested range is returned in
 **Upstream call plan.** When `place` is set: first `GET geocoding-api.open-meteo.com/v1/search?
 name=<place>&count=1[&countryCode]` (→ top match or `location_not_found`), **then** the data
 call. Data call: `GET https://api.open-meteo.com/v1/forecast` with comma-joined `latitude`/
-`longitude` (one per point), comma-joined `current`/`hourly`/`daily`/`minutely_15`,
+`longitude` (one per point), comma-joined `current`/`hourly`/`daily`,
 `timeformat=iso8601` (always), `timezone`, unit params, `cell_selection`, optional `models`,
 and whichever time-window params were supplied (`forecast_days`/`past_days` or
 `forecast_hours`/`past_hours` or `start_date`/`end_date` from `start`/`end` or
@@ -564,8 +569,8 @@ continuously — refetch for fresh data).
 
 **Implementation notes.** Always send `timeformat=iso8601` and parse to `Date`; never expose
 `unixtime`. Default `timezone=auto` so daily boundaries are local. Pressure-level variable names
-are accepted by regex against the 19 documented levels. Per-point `elevation` only with a single
-point.
+are accepted by regex against the 19 documented levels. Per-point `elevation` is forwarded only
+for a single explicit point.
 
 ---
 
@@ -578,7 +583,7 @@ for comparing against a baseline (UC 8) or backfilling features for a dataset (U
 range is within the live forecast/past window (use `forecast.get`) or in the future.
 
 **Inputs.** Same shape as `forecast.get` **except**: `start: Date` and `end: Date` are
-**required** (no `forecast_days`/`past_days`/`minutely_15`/`current`); `hourly` and/or `daily`
+**required** (no `forecast_days`/`past_days`/`current`); `hourly` and/or `daily`
 required (at least one). Other shared params (`hourly`, `daily`, `timezone`, units,
 `cell_selection`, `models`, `location`) apply. Validation: `start ≤ end`; both ≥ 1940-01-01;
 end not beyond "today − recent lag" is **not** enforced (upstream serves what it has) but the
@@ -586,8 +591,8 @@ docs note a ~5-day reanalysis lag — recent days may be absent/provisional; ste
 200 000 or `range_too_large`.
 
 **Outputs.** Identical to `forecast.get` (`locations: WeatherLocationResult[]` with
-`hourly`/`daily` `TimeSeries`; `current`/`minutely_15` always `null`). `requested_limits` uses
-`start`/`end` (non-null) with `forecast_days`/`past_days` `null`.
+`hourly`/`daily` `TimeSeries`; `current` always `null`). `requested_limits` uses `start`/`end`
+(non-null) with `forecast_days`/`past_days` `null`.
 
 **Bounds and truncation.** Range validated up front; over-`MAX_TIME_STEPS` → `range_too_large`.
 No paging; full range returned in one body. Archive soil variables use layer names
@@ -636,7 +641,6 @@ start: Date; end: Date         // required; within 1950-01-01..2050-01-01
 models: Set<string>            // required; subset of the 7 documented models
 daily: Set<string>             // required; daily climate variable names
 temperature_unit?, wind_speed_unit?, precipitation_unit?   // shared unit params
-timezone?: string              // default "auto"
 disable_bias_correction?: boolean   // default false; true disables ERA5-Land downscaling
 ```
 
@@ -649,7 +653,7 @@ pressure, shortwave radiation); `start ≤ end` within 1950..2050; steps × loca
 Supplying `hourly`/`current` → `invalid_input` (unsupported).
 
 **Outputs.** `locations: WeatherLocationResult[]` where only `daily` is populated
-(`current`/`hourly`/`minutely_15` `null`). When multiple `models` are requested, the upstream
+(`current`/`hourly` `null`). When multiple `models` are requested, the upstream
 returns per-model suffixed series (e.g. `temperature_2m_max_MRI_AGCM3_2_S`); these are kept as
 distinct keys in the `daily` `TimeSeries.values` Map. `requested_limits` carries
 `start`/`end`; `actual_counts.variables_returned` counts the suffixed per-model series.
@@ -658,7 +662,7 @@ distinct keys in the `daily` `TimeSeries.values` Map. `requested_limits` carries
 
 **Upstream call plan.** Optional `place` geocoding then
 `GET https://climate-api.open-meteo.com/v1/climate` with `start_date`/`end_date`, comma-joined
-`models`, `daily`, units, `timezone`, and `disable_bias_correction` when `true`.
+`models`, `daily`, units, and `disable_bias_correction` when `true`.
 
 **Branch and error behaviour.** Missing `models`/`daily` or out-of-range dates → `invalid_input`
 (no call). 400 → `bad_request`; 429 → `rate_limited`; 5xx → `upstream_unavailable`.
@@ -690,19 +694,24 @@ use when** you need general weather (`forecast.get`) or data older than the air-
 
 **Inputs.** `location`; `current?`/`hourly?` (at least one, from the air-quality vocabulary);
 `domains?: "auto" | "cams_europe" | "cams_global"` (default `auto`); `forecast_days?` default 5,
-0..7; `past_days?` default 0, 0..92; `forecast_hours?`/`past_hours?`; `start`/`end`,
-`start_hour`/`end_hour` (`Date`s); `timezone?` default `auto`; `cell_selection?` default
-`nearest`. Vocabulary: `pm10`, `pm2_5`, `carbon_monoxide`, `nitrogen_dioxide`,
+integer 0..7; `past_days?` default 0, integer 0..92; `forecast_hours?`/`past_hours?` have no
+default and, when supplied, must be positive integers and override the day range;
+`start?: Date`/`end?: Date` have no default, must be supplied together as valid Dates with
+`start <= end`, and are formatted to `start_date`/`end_date`; `start_hour?: Date`/
+`end_hour?: Date` have no default, must be supplied together as valid Dates with
+`start_hour <= end_hour`, and are formatted to `start_hour`/`end_hour`; date and hour ranges
+are mutually exclusive; `timezone?` default `auto`; `cell_selection?` default `nearest`.
+Vocabulary: `pm10`, `pm2_5`, `carbon_monoxide`, `nitrogen_dioxide`,
 `sulphur_dioxide`, `ozone`, `carbon_dioxide`, `ammonia`, `methane`, `dust`,
 `aerosol_optical_depth`, `uv_index`, `uv_index_clear_sky`; pollen (Europe): `alder_pollen`,
 `birch_pollen`, `grass_pollen`, `mugwort_pollen`, `olive_pollen`, `ragweed_pollen`; European AQI
 `european_aqi`(+`_pm2_5`/`_pm10`/`_nitrogen_dioxide`/`_ozone`/`_sulphur_dioxide`); US AQI
-`us_aqi`(+ the documented sub-indices incl. `_carbon_monoxide`). Unknown names → `invalid_input`.
-`forecast_days` outside 0..7 → `invalid_input`.
+`us_aqi`(+ the documented sub-indices incl. `_carbon_monoxide`). Unknown names, invalid day/hour
+counts, one-sided/reversed ranges, or simultaneous date and hour ranges → `invalid_input`.
 
 **Outputs.** `locations: WeatherLocationResult[]` with `current`/`hourly` populated as requested
-(`daily`/`minutely_15` `null`; this API has no daily/15-min). `TimeSeries` carries `units` from
-`*_units`. `requested_limits`/`actual_counts` as standard. No `weather_code`/`descriptions` here
+(`daily` `null`; this API has no daily block). `TimeSeries` carries `units` from `*_units`.
+`requested_limits`/`actual_counts` as standard. No `weather_code`/`descriptions` here
 (`descriptions` is `null`).
 
 **Bounds and truncation.** `forecast_days` ≤ 7, `past_days` ≤ 92; steps × locations ≤ 200 000.
@@ -721,6 +730,8 @@ time-window params, `timezone`, `cell_selection`.
   `cell_selection=nearest` default in query, no `apikey`.
 - *Pollen outside Europe:* fixture with `null` pollen series → series present with `null` entries.
 - *Boundary:* `forecast_days=7` ok; `8` → `invalid_input`, 0 calls.
+- *Boundary:* one-sided `start` without `end`, reversed `start_hour`/`end_hour`, or simultaneous
+  date and hour ranges → `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** Default `cell_selection=nearest` per the docs default for this API.
@@ -740,7 +751,8 @@ cells.
 `forecast_days?` default 5, 0..8; `past_days?` default 0, 0..92; `forecast_hours?`/`past_hours?`;
 `start`/`end`, `start_hour`/`end_hour`; `length_unit?: "metric" | "imperial"` (default `metric`);
 `timezone?` default `auto`; `cell_selection?` default `sea` (also `land`/`nearest`). Vocabulary —
-*hourly:* `wave_height`, `wind_wave_height`, `swell_wave_height`, `secondary_swell_wave_height`,
+*current* accepts the same names as *hourly* for the current instant. *Hourly:* `wave_height`,
+`wind_wave_height`, `swell_wave_height`, `secondary_swell_wave_height`,
 `tertiary_swell_wave_height`, `wave_direction`, `wind_wave_direction`, `swell_wave_direction`
 (+secondary/tertiary), `wave_period`, `wind_wave_period`, `swell_wave_period`
 (+secondary/tertiary), `wind_wave_peak_period`, `swell_wave_peak_period`,
@@ -752,7 +764,7 @@ cells.
 `swell_wave_peak_period_max`. Unknown names / `forecast_days`>8 → `invalid_input`.
 
 **Outputs.** `locations: WeatherLocationResult[]` with requested `current`/`hourly`/`daily`
-(`minutely_15` `null`; `descriptions` `null`). Standard accounting.
+(`descriptions` `null`). Standard accounting.
 
 **Bounds and truncation.** `forecast_days` ≤ 8, `past_days` ≤ 92; steps × locations ≤ 200 000.
 
@@ -766,6 +778,8 @@ time-window params, `timezone`, `cell_selection`.
 - *Success:* `hourly={wave_height,wave_period}`, `daily={wave_height_max}` → 1 call,
   `GET marine-api.open-meteo.com/v1/marine`, query has `cell_selection=sea` default,
   `length_unit=metric`, no `apikey`; assert both `hourly` and `daily` present.
+- *Current vocabulary:* `current={wave_height}` is valid and uses the `current` query
+  parameter; `current={wave_height_max}` → `invalid_input`, **0** calls.
 - *Imperial:* `length_unit=imperial` → query reflects it; `units` shows imperial.
 - *Boundary:* `forecast_days=8` ok, `9` → `invalid_input`.
 - *Errors:* 400/429 as above.
@@ -800,9 +814,9 @@ Vocabulary: `river_discharge` and the forecast-only ensemble statistics `river_d
 data). Unknown names → `invalid_input`; `forecast_days`>210 → `invalid_input`.
 
 **Outputs.** `locations: WeatherLocationResult[]` with only `daily` populated
-(`current`/`hourly`/`minutely_15`/`descriptions` `null`). When `ensemble=true`, the additional
-member series appear as extra keys in `daily.values`. Standard accounting; `requested_limits`
-includes `forecast_days`/`past_days` and, when used, `start`/`end`.
+(`current`/`hourly`/`descriptions` `null`). When `ensemble=true`, the additional member series
+appear as extra keys in `daily.values`. Standard accounting; `requested_limits` includes
+`forecast_days`/`past_days` and, when used, `start`/`end`.
 
 **Bounds and truncation.** `forecast_days` ≤ 210 (documented), `past_days` ≤ 92 (self-imposed —
 upstream flood `past_days` max is not documented), steps × locations ≤ 200 000.
@@ -837,8 +851,12 @@ members keep tomorrow below 5 mm of rain" (UC 14).
 single deterministic forecast suffices (`forecast.get`); ensemble **requires** `models`.
 
 **Inputs.** `location`; `models: Set<string>` (**required**); `hourly?`/`daily?` (at least one);
-`forecast_days?` default 7, 0..35; `past_days?` default 0, 0..92; shared unit params; `timezone?`
-default `auto`; `cell_selection?`. Valid `models` (documented selection): `icon_seamless_eps`,
+`forecast_days?` default 7, integer 0..35; `past_days?` default 0, integer 0..92; shared unit
+params; `timezone?` default `auto`; `cell_selection?: "land" | "sea" | "nearest"` default
+`land`. `hourly` uses the Forecast hourly vocabulary, including regex-validated pressure-level
+variables at the 19 documented levels; `daily` uses the Forecast daily vocabulary. Unknown
+`hourly`/`daily` names or an invalid `cell_selection` → `invalid_input`. Valid `models`
+(documented selection): `icon_seamless_eps`,
 `icon_global_eps`, `icon_eu_eps`, `icon_d2_eps`, `gfs_seamless`, `gfs_025`, `gfs_05`,
 `ecmwf_ifs04`, `ecmwf_aifs04`, `gem_global`, `bom_access_global`, `ukmo_global_20km`,
 `meteoswiss_icon_ch1`, `meteoswiss_icon_ch2`. Empty `models` → `invalid_input`;
@@ -867,6 +885,8 @@ otherwise. `@effect readOnly`; **not** `@idempotent` (ensembles update each cycl
   `GET ensemble-api.open-meteo.com/v1/ensemble`, query has `models=icon_seamless_eps`, no
   `apikey`; assert multiple `temperature_2m_member*` keys present in `values`.
 - *Validation:* empty `models` → `invalid_input`, **0** calls.
+- *Boundary:* `forecast_days=35` succeeds with exactly 1 `GET /v1/ensemble` call; `36` →
+  `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** Preserve upstream member-suffix keys exactly; the agent computes
@@ -877,7 +897,7 @@ spread/percentiles across them. Member explosion is the reason `MAX_TIME_STEPS` 
 ### elevation.get
 
 **Purpose.** Terrain elevation (Copernicus DEM 2021 GLO-90, 90 m) for up to 100 coordinate pairs
-in one call — hiking profiles, terrain context, or correcting model elevation on weather calls
+in one call — hiking profiles, terrain context, or correcting model elevation on Forecast/Archive calls
 (UC 15).
 
 **Use when** you have explicit coordinates and want ground elevation. **Do not use when** you

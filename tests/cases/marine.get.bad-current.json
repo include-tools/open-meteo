@@ -1,0 +1,13 @@
+{
+  "name": "marine.get rejects daily variables in current before any call",
+  "tool": "marine.get",
+  "args": {
+    "location": { "points": [ { "latitude": 54.0, "longitude": 8.0 } ] },
+    "current": { "$set": ["wave_height_max"] }
+  },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

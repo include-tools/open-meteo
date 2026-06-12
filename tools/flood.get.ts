@@ -66,7 +66,7 @@ export default async function tool(
     : { forecast_days: forecast_days ?? 92, past_days: past_days ?? 0 };
   const spanDays = buildTimeWindow(q, window);
 
-  const requested = { current: false, hourly: false, daily: true, minutely_15: false };
+  const requested = { current: false, hourly: false, daily: true };
 
   const locationCount = validateLocation(location, true).count;
   assertRange(requested, spanDays, locationCount);

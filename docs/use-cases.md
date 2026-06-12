@@ -30,7 +30,7 @@ requests.
 5. **Hour-by-hour planning (e.g. "when will it rain today?").** Forecast with
    `hourly=precipitation,precipitation_probability,temperature_2m,wind_speed_10m` and scan
    the parallel arrays for the rain window. In supported regions, request
-   `forecast_minutely_15` for finer resolution. *(Forecast API, `hourly` / 15-minutely.)*
+   `forecast_minutely_15` to constrain the 15-minute step count. *(Forecast API, `hourly`.)*
 
 6. **"Should I bring a jacket / sunscreen?" style advice.** Combine `apparent_temperature`,
    `precipitation_probability`, `uv_index_max` (daily), and `wind_gusts_10m` into a simple
@@ -78,7 +78,7 @@ requests.
 
 15. **Elevation lookup for points or a route.** Elevation API for up to 100
     `latitude`/`longitude` pairs in one call — useful for hiking profiles, terrain
-    context, or correcting model elevation via the `elevation` parameter on weather calls.
+    context, or correcting model elevation via the `elevation` parameter on Forecast/Archive calls.
     *(Elevation API.)*
 
 16. **Solar-energy / irradiance estimates.** Forecast `hourly` solar variables

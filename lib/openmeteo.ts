@@ -33,7 +33,7 @@ export const ELEVATION_POINTS_MAX = 100;
 export interface GeoPoint {
   latitude: number;
   longitude: number;
-  /** Optional override of the 90 m DEM; only honoured for a single point. NaN disables downscaling. */
+  /** Optional 90 m DEM override for forecast.get/archive.get only. NaN disables downscaling. */
   elevation?: number;
 }
 
@@ -106,7 +106,6 @@ export interface WeatherLocationResult {
   current: TimeSeries | null;
   hourly: TimeSeries | null;
   daily: TimeSeries | null;
-  minutely_15: TimeSeries | null;
 }
 
 export interface RequestedLimits {
@@ -335,7 +334,6 @@ export interface RequestedBlocks {
   current: boolean;
   hourly: boolean;
   daily: boolean;
-  minutely_15: boolean;
 }
 
 export function stepsPerLocation(blocks: RequestedBlocks, spanDays: number): number {
@@ -344,7 +342,6 @@ export function stepsPerLocation(blocks: RequestedBlocks, spanDays: number): num
   if (blocks.current) steps += 1;
   if (blocks.daily) steps += days;
   if (blocks.hourly) steps += days * 24;
-  if (blocks.minutely_15) steps += days * 96;
   return Math.max(1, steps);
 }
 
@@ -492,6 +489,7 @@ export interface ResolvedSet {
 export function validateLocation(
   loc: LocationInput | undefined,
   allowPlace: boolean,
+  allowElevationOverride = false,
 ): { kind: "place" | "points"; count: number } {
   if (!loc || typeof loc !== "object") {
     throw omError("invalid_input", "location is required: provide points[] or a place string");
@@ -526,7 +524,15 @@ export function validateLocation(
     if (typeof p.longitude !== "number" || !Number.isFinite(p.longitude) || p.longitude < -180 || p.longitude > 180) {
       throw omError("invalid_input", `points[${i}].longitude must be a number in [-180, 180]`);
     }
-    if (p.elevation !== undefined) withElevation++;
+    if (p.elevation !== undefined) {
+      if (!allowElevationOverride) {
+        throw omError("invalid_input", "per-point elevation override is only supported by forecast.get and archive.get");
+      }
+      if (typeof p.elevation !== "number" || (!Number.isFinite(p.elevation) && !Number.isNaN(p.elevation))) {
+        throw omError("invalid_input", `points[${i}].elevation must be a number or NaN`);
+      }
+      withElevation++;
+    }
   }
   if (withElevation > 0 && pts.length !== 1) {
     throw omError("invalid_input", "per-point elevation override is only allowed when exactly one point is provided");
@@ -535,8 +541,12 @@ export function validateLocation(
 }
 
 /** Validate, then resolve a place via one geocoding call or pass points through. */
-export async function resolveLocations(loc: LocationInput, allowPlace: boolean): Promise<ResolvedSet> {
-  const v = validateLocation(loc, allowPlace);
+export async function resolveLocations(
+  loc: LocationInput,
+  allowPlace: boolean,
+  allowElevationOverride = false,
+): Promise<ResolvedSet> {
+  const v = validateLocation(loc, allowPlace, allowElevationOverride);
   if (v.kind === "place") {
     const name = loc.place!.trim();
     const rec = await geocodeOne(name, loc.countryCode);
@@ -701,10 +711,12 @@ export interface WeatherRunOptions {
   /** Estimated range span in days (for the call-weight estimate). */
   spanDays: number;
   requestedLimits: RequestedLimits;
+  /** Only Forecast and Archive document the scalar elevation request parameter. */
+  allowElevationOverride?: boolean;
 }
 
 export async function runWeather(opts: WeatherRunOptions): Promise<WeatherResult> {
-  const resolved = await resolveLocations(opts.location, opts.allowPlace);
+  const resolved = await resolveLocations(opts.location, opts.allowPlace, opts.allowElevationOverride === true);
 
   opts.query.set("latitude", resolved.latitudes.join(","));
   opts.query.set("longitude", resolved.longitudes.join(","));
@@ -725,16 +737,12 @@ export async function runWeather(opts: WeatherRunOptions): Promise<WeatherResult
       current: opts.requested.current && env?.current ? parseTimeSeries(env.current, env.current_units, utcOffset, true) : null,
       hourly: opts.requested.hourly && env?.hourly ? parseTimeSeries(env.hourly, env.hourly_units, utcOffset, false) : null,
       daily: opts.requested.daily && env?.daily ? parseTimeSeries(env.daily, env.daily_units, utcOffset, false) : null,
-      minutely_15:
-        opts.requested.minutely_15 && env?.minutely_15
-          ? parseTimeSeries(env.minutely_15, env.minutely_15_units, utcOffset, false)
-          : null,
     });
   }
 
   let timeSteps = 0;
   for (const loc of locations) {
-    for (const ts of [loc.current, loc.hourly, loc.daily, loc.minutely_15]) {
+    for (const ts of [loc.current, loc.hourly, loc.daily]) {
       if (ts) timeSteps += ts.time.length;
     }
   }
@@ -742,7 +750,7 @@ export async function runWeather(opts: WeatherRunOptions): Promise<WeatherResult
   let variablesReturned = 0;
   const first = locations[0];
   if (first) {
-    for (const ts of [first.current, first.hourly, first.daily, first.minutely_15]) {
+    for (const ts of [first.current, first.hourly, first.daily]) {
       if (ts) variablesReturned += ts.values.size;
     }
   }

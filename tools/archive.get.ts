@@ -90,10 +90,9 @@ export default async function tool(
     current: false,
     hourly: !!hourly && hourly.size > 0,
     daily: !!daily && daily.size > 0,
-    minutely_15: false,
   };
 
-  const locationCount = validateLocation(location, true).count;
+  const locationCount = validateLocation(location, true, true).count;
   assertRange(requested, dateDiffDays(start, end) + 1, locationCount);
 
   const requestedLimits: RequestedLimits = {
@@ -117,5 +116,6 @@ export default async function tool(
     variableCount,
     spanDays,
     requestedLimits,
+    allowElevationOverride: true,
   });
 }

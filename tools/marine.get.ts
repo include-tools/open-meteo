@@ -19,7 +19,7 @@ import {
   type RequestedLimits,
   type WeatherResult,
 } from "../lib/openmeteo.ts";
-import { MARINE_VARS } from "../lib/vocab.ts";
+import { MARINE_CURRENT_VARS, MARINE_DAILY_VARS, MARINE_HOURLY_VARS } from "../lib/vocab.ts";
 
 /**
  * Wave, swell, and ocean-current conditions for boating, surfing, or coastal
@@ -62,9 +62,9 @@ export default async function tool(
   cell_selection?: "land" | "sea" | "nearest",
 ): Promise<WeatherResult> {
   assertAtLeastOneBlock([current, hourly, daily], "current, hourly, daily");
-  validateVariables(current, MARINE_VARS, "current", false);
-  validateVariables(hourly, MARINE_VARS, "hourly", false);
-  validateVariables(daily, MARINE_VARS, "daily", false);
+  validateVariables(current, MARINE_CURRENT_VARS, "current", false);
+  validateVariables(hourly, MARINE_HOURLY_VARS, "hourly", false);
+  validateVariables(daily, MARINE_DAILY_VARS, "daily", false);
   assertDayCount(forecast_days, 0, 8, "forecast_days");
   assertDayCount(past_days, 0, 92, "past_days");
   assertPositiveInt(forecast_hours, "forecast_hours");
@@ -93,7 +93,6 @@ export default async function tool(
     current: !!current && current.size > 0,
     hourly: !!hourly && hourly.size > 0,
     daily: !!daily && daily.size > 0,
-    minutely_15: false,
   };
 
   const locationCount = validateLocation(location, true).count;

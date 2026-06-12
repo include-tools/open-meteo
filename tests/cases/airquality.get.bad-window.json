@@ -1,0 +1,14 @@
+{
+  "name": "airquality.get rejects one-sided date ranges before any call",
+  "tool": "airquality.get",
+  "args": {
+    "location": { "points": [ { "latitude": 52.52, "longitude": 13.41 } ] },
+    "current": { "$set": ["us_aqi"] },
+    "start": { "$date": "2026-06-12T00:00:00Z" }
+  },
+  "fixtures": [],
+  "expect": {
+    "errorContains": "invalid_input",
+    "calls": []
+  }
+}

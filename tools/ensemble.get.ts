@@ -19,7 +19,7 @@ import {
   type RequestedLimits,
   type WeatherResult,
 } from "../lib/openmeteo.ts";
-import { ENSEMBLE_MODELS, FORECAST_VARS } from "../lib/vocab.ts";
+import { ENSEMBLE_MODELS, FORECAST_DAILY_VARS, FORECAST_HOURLY_VARS } from "../lib/vocab.ts";
 
 /**
  * Probabilistic per-member ensemble forecasts to report spread/confidence.
@@ -63,10 +63,13 @@ export default async function tool(
     throw omError("invalid_input", `unknown ensemble model(s): ${badModels.join(", ")}`);
   }
   assertAtLeastOneBlock([hourly, daily], "hourly, daily");
-  validateVariables(hourly, FORECAST_VARS, "hourly", true);
-  validateVariables(daily, FORECAST_VARS, "daily", true);
+  validateVariables(hourly, FORECAST_HOURLY_VARS, "hourly", true);
+  validateVariables(daily, FORECAST_DAILY_VARS, "daily", false);
   assertDayCount(forecast_days, 0, 35, "forecast_days");
   assertDayCount(past_days, 0, 92, "past_days");
+  if (cell_selection !== undefined && !["land", "sea", "nearest"].includes(cell_selection)) {
+    throw omError("invalid_input", `cell_selection must be one of land, sea, nearest, got ${cell_selection}`);
+  }
 
   const variableCount = distinctVariableCount(hourly, daily);
   assertVariableBudget(variableCount);
@@ -93,7 +96,6 @@ export default async function tool(
     current: false,
     hourly: !!hourly && hourly.size > 0,
     daily: !!daily && daily.size > 0,
-    minutely_15: false,
   };
 
   const locationCount = validateLocation(location, true).count;

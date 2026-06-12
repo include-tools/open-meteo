@@ -9,6 +9,7 @@ import {
   csv,
   distinctVariableCount,
   hasExplicitWindow,
+  omError,
   runWeather,
   validateLocation,
   validateVariables,
@@ -20,6 +21,22 @@ import {
   type WeatherResult,
 } from "../lib/openmeteo.ts";
 import { AIR_QUALITY_VARS } from "../lib/vocab.ts";
+
+function assertDateRange(start: Date | undefined, end: Date | undefined, startField: string, endField: string): void {
+  if (start === undefined && end === undefined) return;
+  if (start === undefined || end === undefined) {
+    throw omError("invalid_input", `${startField} and ${endField} must be supplied together`);
+  }
+  if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
+    throw omError("invalid_input", `${startField} must be a valid Date`);
+  }
+  if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
+    throw omError("invalid_input", `${endField} must be a valid Date`);
+  }
+  if (start.getTime() > end.getTime()) {
+    throw omError("invalid_input", `${startField} must be on or before ${endField}`);
+  }
+}
 
 /**
  * Air pollution, pollen, and AQI (current + hourly) — "is it safe to run outside
@@ -67,6 +84,11 @@ export default async function tool(
   assertDayCount(past_days, 0, 92, "past_days");
   assertPositiveInt(forecast_hours, "forecast_hours");
   assertPositiveInt(past_hours, "past_hours");
+  assertDateRange(start, end, "start", "end");
+  assertDateRange(start_hour, end_hour, "start_hour", "end_hour");
+  if (start !== undefined && start_hour !== undefined) {
+    throw omError("invalid_input", "use either start/end or start_hour/end_hour, not both");
+  }
 
   const variableCount = distinctVariableCount(current, hourly);
   assertVariableBudget(variableCount);
@@ -90,7 +112,6 @@ export default async function tool(
     current: !!current && current.size > 0,
     hourly: !!hourly && hourly.size > 0,
     daily: false,
-    minutely_15: false,
   };
 
   const locationCount = validateLocation(location, true).count;
