@@ -21,6 +21,13 @@ import {
 } from "../lib/openmeteo.ts";
 import { ENSEMBLE_MODELS, FORECAST_DAILY_VARS, FORECAST_HOURLY_VARS } from "../lib/vocab.ts";
 
+function assertEnum(value: string | undefined, allowed: readonly string[], field: string): void {
+  if (value === undefined) return;
+  if (!allowed.includes(value)) {
+    throw omError("invalid_input", `${field} must be one of ${allowed.join(", ")}, got ${value}`);
+  }
+}
+
 /**
  * Probabilistic per-member ensemble forecasts to report spread/confidence.
  * Requires one or more ensemble models. Each member is returned as a separate
@@ -67,6 +74,9 @@ export default async function tool(
   validateVariables(daily, FORECAST_DAILY_VARS, "daily", false);
   assertDayCount(forecast_days, 0, 35, "forecast_days");
   assertDayCount(past_days, 0, 92, "past_days");
+  assertEnum(temperature_unit, ["celsius", "fahrenheit"], "temperature_unit");
+  assertEnum(wind_speed_unit, ["kmh", "ms", "mph", "kn"], "wind_speed_unit");
+  assertEnum(precipitation_unit, ["mm", "inch"], "precipitation_unit");
   if (cell_selection !== undefined && !["land", "sea", "nearest"].includes(cell_selection)) {
     throw omError("invalid_input", `cell_selection must be one of land, sea, nearest, got ${cell_selection}`);
   }

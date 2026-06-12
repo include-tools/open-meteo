@@ -55,11 +55,14 @@ Then just ask: *"Compare this week's forecast for Amsterdam against the
 | `geocoding.get` | One geocoding record by id | single fetch |
 | `elevation.get` | Elevation for coordinate lists | ≤ 100 points |
 
-Every weather tool reports stable `requested_limits` / `actual_counts` fields
-(including explicit nullable day/hour/date-window accounting,
+Every weather tool returns stable top-level fields: `status`, `locations`,
+`requested_limits`, `actual_counts`, and `generationtime_ms`. The accounting
+objects include explicit nullable day/hour/date-window accounting,
 `member_series_returned` for ensemble fan-out, and an `estimated_api_calls`
 figure for budgeting against Open-Meteo's documented 600/min · 10 000/day
-limits). `TimeSeries` maps are bounded (`values` ≤ 4 096 returned series per
+limits. Where exposed, unit inputs are enum-validated and default to
+`temperature_unit=celsius`, `wind_speed_unit=kmh`, and
+`precipitation_unit=mm`. `TimeSeries` maps are bounded (`values` ≤ 4 096 returned series per
 block; arrays align to the returned `time` length), timestamps are native
 `Date`s, and oversized requests fail locally with `invalid_input` /
 `range_too_large` — no call made, no partial garbage.

@@ -699,7 +699,9 @@ location: LocationInput        // points[] or { place }
 start: Date; end: Date         // required; within 1950-01-01..2050-01-01
 models: Set<string>            // required; subset of the 7 documented models
 daily: Set<string>             // required; daily climate variable names
-temperature_unit?, wind_speed_unit?, precipitation_unit?   // shared unit params
+temperature_unit?: "celsius" | "fahrenheit"        // default "celsius"; invalid enum -> invalid_input
+wind_speed_unit?: "kmh" | "ms" | "mph" | "kn"      // default "kmh"; invalid enum -> invalid_input
+precipitation_unit?: "mm" | "inch"                 // default "mm"; invalid enum -> invalid_input
 disable_bias_correction?: boolean   // default false; true disables ERA5-Land downscaling
 ```
 
@@ -708,16 +710,30 @@ Valid `models` (exactly these 7): `CMCC_CM2_VHR4`, `FGOALS_f3_H`, `HiRAM_SIT_HR`
 Validation: `models` non-empty; `daily` non-empty and in the documented climate daily vocabulary
 (temperature max/min/mean, relative-humidity max/min/mean, wind speed mean/max,
 `precipitation_sum`, `rain_sum`, `snowfall_sum`, cloud-cover mean, soil moisture 0–10 cm,
-pressure, shortwave radiation); `start ≤ end` within 1950..2050; steps × locations ≤ 200 000.
+pressure, shortwave radiation); `start ≤ end` within 1950..2050; units must be one of their
+declared enums; steps × locations ≤ 200 000.
 Supplying `hourly`/`current` → `invalid_input` (unsupported).
 
-**Outputs.** `locations: WeatherLocationResult[]` where only `daily` is populated
-(`current`/`hourly` `null`). Response series are kept under exactly the field names returned by
-upstream in the `daily` `TimeSeries.values` Map. The service research documents the Climate
-`models` request parameter and daily variable names, but does **not** document a per-model output
-field suffix contract; the tool therefore does not synthesize or promise model-suffixed keys.
+**Outputs.**
+
+```
+{
+  status: "success"
+  locations: WeatherLocationResult[]   // daily only; current/hourly always null
+  requested_limits: RequestedLimits    // start/end are required non-null Dates
+  actual_counts: ActualCounts           // member_series_returned null
+  generationtime_ms: number | null
+}
+```
+
+`locations[].daily` is a `TimeSeries`; `locations[].current` and `locations[].hourly` are always
+`null`. Response series are kept under exactly the field names returned by upstream in the
+`daily` `TimeSeries.values` Map. The service research documents the Climate `models` request
+parameter and daily variable names, but does **not** document a per-model output field suffix
+contract; the tool therefore does not synthesize or promise model-suffixed keys.
 `requested_limits` carries `start`/`end`; `actual_counts.variables_returned` counts the actual
-daily series keys present in the response.
+daily series keys present in the response. `generationtime_ms` is `null` when upstream omits a
+numeric value.
 
 **Bounds and truncation.** Range within 1950..2050; steps × locations ≤ 200 000. No paging.
 
@@ -998,11 +1014,14 @@ members keep tomorrow below 5 mm of rain" (UC 14).
 single deterministic forecast suffices (`forecast.get`); ensemble **requires** `models`.
 
 **Inputs.** `location`; `models: Set<string>` (**required**); `hourly?`/`daily?` (at least one);
-`forecast_days?` default 7, integer 0..35; `past_days?` default 0, integer 0..92; shared unit
-params; `timezone?` default `auto`; `cell_selection?: "land" | "sea" | "nearest"` default
-`land`. `hourly` uses the Forecast hourly vocabulary, including regex-validated pressure-level
-variables at the 19 documented levels; `daily` uses the Forecast daily vocabulary. Unknown
-`hourly`/`daily` names or an invalid `cell_selection` → `invalid_input`. Valid `models`
+`forecast_days?` default 7, integer 0..35; `past_days?` default 0, integer 0..92;
+`temperature_unit?: "celsius" | "fahrenheit"` default `celsius`;
+`wind_speed_unit?: "kmh" | "ms" | "mph" | "kn"` default `kmh`;
+`precipitation_unit?: "mm" | "inch"` default `mm`; invalid unit enum values → `invalid_input`;
+`timezone?` default `auto`; `cell_selection?: "land" | "sea" | "nearest"` default `land`.
+`hourly` uses the Forecast hourly vocabulary, including regex-validated pressure-level variables
+at the 19 documented levels; `daily` uses the Forecast daily vocabulary. Unknown `hourly`/`daily`
+names or an invalid `cell_selection` → `invalid_input`. Valid `models`
 (documented selection): `icon_seamless_eps`,
 `icon_global_eps`, `icon_eu_eps`, `icon_d2_eps`, `gfs_seamless`, `gfs_025`, `gfs_05`,
 `ecmwf_ifs04`, `ecmwf_aifs04`, `gem_global`, `bom_access_global`, `ukmo_global_20km`,
