@@ -27,7 +27,8 @@ Open-Meteo speaks in raw coordinates, parallel time arrays, and per-product URL
 conventions. These tools hide all of that: every weather tool takes a plain
 `{ place: "Berlin" }` or explicit coordinates, validates variables and ranges
 locally **before** spending an API call, and rejects requests that would exceed
-the documented usage limits instead of silently hammering the upstream.
+the documented usage limits instead of silently hammering the upstream. Resolved
+coordinate/grid metadata is returned in each `locations[].location` entry.
 
 ## Quickstart
 

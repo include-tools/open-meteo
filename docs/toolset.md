@@ -26,7 +26,7 @@ call that reports exactly which location it resolved.
 - **Coordinates or a place, never guess.** Weather/marine/air-quality/flood/ensemble/climate
   tools require a `location`: either explicit `points` (WGS84 lat/lon) or a single `place`
   string. If you pass `place`, the tool performs **one** geocoding lookup (`count=1`) and
-  reports the resolved location in `resolved_locations`; it does **not** disambiguate beyond
+  reports the resolved location in `locations[].location`; it does **not** disambiguate beyond
   the top match. When a place name is ambiguous (multiple "Springfield"s), call
   `geocoding.search` yourself, present the candidates, and pass the chosen coordinates.
 - **Pick variables explicitly.** You choose which `hourly`/`daily`/`current` variables to
