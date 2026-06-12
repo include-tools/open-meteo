@@ -174,7 +174,7 @@ RequestedLimits = {
   past_days: number | null
   forecast_hours: number | null      // as requested; null unless an hour-count window was used
   past_hours: number | null
-  forecast_minutely_15: number | null // forecast.get only; null for all other tools or when unused
+  forecast_minutely_15: number | null // unsupported by this package; always null
   past_minutely_15: number | null
   start: Date | null                 // when an explicit date range was used; otherwise null
   end: Date | null
@@ -496,7 +496,6 @@ daily?: Set<string>                // daily variable names (timezone strongly re
 forecast_days?: number             // default 7; 0..16
 past_days?: number                 // default 0; 0..92
 forecast_hours?: number; past_hours?: number          // >0; overrides day range when set
-forecast_minutely_15?: number; past_minutely_15?: number  // >0; 15-min step counts
 start?: Date; end?: Date           // date range (yyyy-mm-dd derived, UTC) — overrides day counts
 start_hour?: Date; end_hour?: Date // hourly range (yyyy-mm-ddThh:mm derived)
 timezone?: string                  // default "auto"; IANA name or "auto"
@@ -512,8 +511,8 @@ Validation (all pre-call): `location` must provide exactly one non-empty `points
 used with `place`, must be two letters. Per-point `elevation` is valid only for a single
 explicit point. At least one of `current`/`hourly`/`daily` must be non-empty; every variable name
 must be in the known Forecast vocabulary (below) or `invalid_input` lists the bad names.
-`forecast_days` must be an integer 0..16; `past_days` 0..92; `forecast_hours`/`past_hours` and
-`forecast_minutely_15`/`past_minutely_15`, when supplied, must be positive integers. `start` and
+`forecast_days` must be an integer 0..16; `past_days` 0..92; `forecast_hours`/`past_hours`,
+when supplied, must be positive integers. `start` and
 `end` have no default, must be valid `Date`s supplied together with `start <= end`, and are
 mutually exclusive with `start_hour`/`end_hour`; `start_hour` and `end_hour` follow the same
 pairing/date-order rule. `timezone` defaults to `auto` and, when supplied, must be a non-empty
@@ -562,7 +561,9 @@ docs; pressure-level names are validated by pattern.)
 `WeatherLocationResult`, `TimeSeries`, `ResolvedLocation`, `RequestedLimits`, `ActualCounts`
 are exactly as defined in **Resource and concept model**. `sunrise`/`sunset` appear inside
 the `daily` `TimeSeries` `values` as `Date`-bearing series. `weather_code` series
-additionally populate `descriptions`.
+additionally populate `descriptions`. `forecast_minutely_15` and `past_minutely_15` are always
+`null`; this package exposes only the researched `current`, `hourly`, and `daily` Forecast
+response blocks.
 
 **Bounds and truncation.** `forecast_days` ≤ 16, `past_days` ≤ 92 (documented); `points` ≤ 50,
 steps × locations ≤ 200 000, variables ≤ 60 (self-imposed). No silent truncation: an

@@ -102,7 +102,7 @@ The primary resource: 7-day (up to 16-day) forecasts plus recent past data, worl
 | `past_days` | int | no | `0` | 0–92 |
 | `forecast_days` | int | no | `7` | 0–16 |
 | `forecast_hours` / `past_hours` | int | no | — | >0; overrides day-based range |
-| `forecast_minutely_15` / `past_minutely_15` | int | no | — | >0; 15-minute steps |
+| `forecast_minutely_15` / `past_minutely_15` | int | no | — | >0; 15-minute steps; not exposed by this toolbox because no `minutely_15` response block or output transformation was researched |
 | `start_date` / `end_date` | string `yyyy-mm-dd` | no | — | ISO8601 date range |
 | `start_hour` / `end_hour` | string `yyyy-mm-ddThh:mm` | no | — | ISO8601 hourly range |
 | `cell_selection` | string | no | `land` | `land` \| `sea` \| `nearest` |

@@ -662,8 +662,6 @@ export interface TimeWindow {
   past_days?: number;
   forecast_hours?: number;
   past_hours?: number;
-  forecast_minutely_15?: number;
-  past_minutely_15?: number;
   start?: Date;
   end?: Date;
   start_hour?: Date;
@@ -678,8 +676,6 @@ export function hasExplicitWindow(w: TimeWindow): boolean {
     w.end_hour !== undefined ||
     w.forecast_hours !== undefined ||
     w.past_hours !== undefined ||
-    w.forecast_minutely_15 !== undefined ||
-    w.past_minutely_15 !== undefined ||
     w.forecast_days !== undefined ||
     w.past_days !== undefined
   );
@@ -707,11 +703,6 @@ export function buildTimeWindow(q: Query, w: TimeWindow): number {
     if (w.forecast_hours !== undefined) q.set("forecast_hours", String(w.forecast_hours));
     if (w.past_hours !== undefined) q.set("past_hours", String(w.past_hours));
     days += ((w.forecast_hours ?? 0) + (w.past_hours ?? 0)) / 24;
-  }
-  if (w.forecast_minutely_15 !== undefined || w.past_minutely_15 !== undefined) {
-    if (w.forecast_minutely_15 !== undefined) q.set("forecast_minutely_15", String(w.forecast_minutely_15));
-    if (w.past_minutely_15 !== undefined) q.set("past_minutely_15", String(w.past_minutely_15));
-    days += ((w.forecast_minutely_15 ?? 0) + (w.past_minutely_15 ?? 0)) * 15 / 1440;
   }
   return Math.max(1, days);
 }

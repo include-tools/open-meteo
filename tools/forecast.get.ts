@@ -81,8 +81,6 @@ function assertTimezone(value: string | undefined): void {
  * @param past_days Recent past days to include. Default 0, range 0..92.
  * @param forecast_hours Future hours to return (>0; overrides the day range).
  * @param past_hours Past hours to include (>0).
- * @param forecast_minutely_15 Future 15-min steps (>0).
- * @param past_minutely_15 Past 15-min steps (>0).
  * @param start Start date of an explicit date range (overrides day counts).
  * @param end End date of an explicit date range.
  * @param start_hour Start of an explicit hourly range.
@@ -104,8 +102,6 @@ export default async function tool(
   past_days?: number,
   forecast_hours?: number,
   past_hours?: number,
-  forecast_minutely_15?: number,
-  past_minutely_15?: number,
   start?: Date,
   end?: Date,
   start_hour?: Date,
@@ -125,8 +121,6 @@ export default async function tool(
   assertDayCount(past_days, 0, 92, "past_days");
   assertPositiveInt(forecast_hours, "forecast_hours");
   assertPositiveInt(past_hours, "past_hours");
-  assertPositiveInt(forecast_minutely_15, "forecast_minutely_15");
-  assertPositiveInt(past_minutely_15, "past_minutely_15");
   assertDateRange(start, end, "start", "end");
   assertDateRange(start_hour, end_hour, "start_hour", "end_hour");
   if (start !== undefined && start_hour !== undefined) {
@@ -147,8 +141,6 @@ export default async function tool(
     past_days,
     forecast_hours,
     past_hours,
-    forecast_minutely_15,
-    past_minutely_15,
     start,
     end,
     start_hour,
@@ -190,8 +182,8 @@ export default async function tool(
     past_days: usedDateRange || usedHourRange ? null : window.past_days ?? null,
     forecast_hours: usedDateRange || usedHourRange ? null : forecast_hours ?? null,
     past_hours: usedDateRange || usedHourRange ? null : past_hours ?? null,
-    forecast_minutely_15: usedDateRange || usedHourRange ? null : forecast_minutely_15 ?? null,
-    past_minutely_15: usedDateRange || usedHourRange ? null : past_minutely_15 ?? null,
+    forecast_minutely_15: null,
+    past_minutely_15: null,
     start: start ?? null,
     end: end ?? null,
     start_hour: start_hour ?? null,
