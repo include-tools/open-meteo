@@ -305,6 +305,30 @@ Optional `apikey` (commercial only).
 **Response:** `{ "elevation": [38.0] }` — "always an array, even if only one coordinate
 is requested." The array is index-aligned to the input coordinate order.
 
+## Probes
+
+Live unauthenticated probes were run on 2026-06-12. Raw response bodies only are saved under
+`docs/probes/`; no credential, `apikey`, `Authorization`, `Bearer`, or `customer-` value is
+present in those files.
+
+| Endpoint probed | Probe file | Observed result |
+|-----------------|------------|-----------------|
+| Forecast `/v1/forecast` with `current`, `hourly`, and `daily` variables | `docs/probes/forecast-current.json` | Response matched the documented envelope: top-level location/timezone/elevation fields, `current_units`/`hourly_units`/`daily_units`, and `current` containing `time`, `interval`, `temperature_2m`, and `weather_code`. |
+| Archive `/v1/archive` daily range | `docs/probes/archive-daily.json` | Response matched the documented archive envelope with `daily_units` and parallel `daily.time`, `temperature_2m_max`, and `precipitation_sum` arrays. |
+| Ensemble `/v1/ensemble` with `models=gfs_seamless` | `docs/probes/ensemble-hourly.json` | Response used the shared envelope and returned the base `temperature_2m` series plus per-member keys such as `temperature_2m_member01`, confirming the member-suffix pattern. |
+| Climate `/v1/climate` daily projection | `docs/probes/climate-daily.json` | Response matched the daily-only climate envelope with `daily_units` and `daily.temperature_2m_max`. |
+| Marine `/v1/marine` hourly wave data | `docs/probes/marine-hourly.json` | Response matched the shared envelope with `hourly.wave_height` and `hourly.wave_period`; no daily/current blocks were present because they were not requested. |
+| Air Quality `/v1/air-quality` current AQI/pollution data | `docs/probes/air-quality-current.json` | Response matched the shared envelope and `current` included `time`, `interval`, `pm2_5`, and `us_aqi`. |
+| Flood `/v1/flood` daily river discharge | `docs/probes/flood-daily.json` | Response matched the shared daily envelope with `daily.river_discharge`; timezone fields were present in the body. |
+| Geocoding `/v1/search` for `Berlin` | `docs/probes/geocoding-search.json` | Response included `results` and `generationtime_ms`; two records were returned for `count=2`, preserving upstream relevance order. |
+| Geocoding `/v1/get?id=2950159` | `docs/probes/geocoding-get.json` | Response was a single location object with the same location fields as a search result item; no `results` wrapper was present. |
+| Elevation `/v1/elevation` for two coordinate pairs | `docs/probes/elevation.json` | Response was exactly `{ "elevation": [...] }`, with the array index-aligned to the two requested coordinates. |
+| Forecast bad variable error | `docs/probes/forecast-error-bad-variable.json` | HTTP 400 body matched the documented error shape `{ "error": true, "reason": "..." }`; the exact `reason` text was implementation-specific. |
+
+No probe contradicted the official documentation. The main observed details that matter for
+implementation are the ensemble member suffixes, `current.interval` on current blocks,
+geocoding search-vs-get wrapping differences, and the 400 error body shape.
+
 ## Limits and pagination
 
 **Pagination:** There is no pagination model. Geocoding caps results with `count`

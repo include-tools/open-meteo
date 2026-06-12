@@ -1,0 +1,1 @@
+{"latitude":52.5,"longitude":13.400009,"generationtime_ms":20.949602127075195,"utc_offset_seconds":7200,"timezone":"Europe/Berlin","timezone_abbreviation":"GMT+2","elevation":38.0,"daily_units":{"time":"iso8601","temperature_2m_max":"°C"},"daily":{"time":["2030-01-01","2030-01-02","2030-01-03"],"temperature_2m_max":[1.5,2.2,3.2]}}
