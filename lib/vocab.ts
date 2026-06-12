@@ -15,7 +15,7 @@ const FORECAST_HOURLY = [
   "wind_direction_10m", "wind_direction_80m", "wind_direction_120m", "wind_direction_180m",
   "wind_gusts_10m",
   "shortwave_radiation", "direct_radiation", "diffuse_radiation", "direct_normal_irradiance",
-  "global_tilted_irradiance", "terrestrial_solar_radiation",
+  "global_tilted_irradiance", "terrestrial_radiation", "terrestrial_radiation_instant",
   "evapotranspiration", "et0_fao_evapotranspiration", "vapour_pressure_deficit", "cape",
   "soil_temperature_0cm", "soil_temperature_6cm", "soil_temperature_18cm", "soil_temperature_54cm",
   "soil_moisture_0_to_1cm", "soil_moisture_1_to_3cm", "soil_moisture_3_to_9cm",

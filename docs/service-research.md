@@ -115,7 +115,8 @@ The primary resource: 7-day (up to 16-day) forecasts plus recent past data, worl
 `cloud_cover_high`, `visibility`, `wind_speed_10m` (also `_80m`/`_120m`/`_180m`),
 `wind_direction_10m` (also `_80m`/`_120m`/`_180m`), `wind_gusts_10m`,
 `shortwave_radiation`, `direct_radiation`, `diffuse_radiation`,
-`direct_normal_irradiance`, `global_tilted_irradiance`, `terrestrial_solar_radiation`,
+`direct_normal_irradiance`, `global_tilted_irradiance`, `terrestrial_radiation`,
+`terrestrial_radiation_instant`,
 `evapotranspiration`, `et0_fao_evapotranspiration`, `vapour_pressure_deficit`, `cape`,
 `soil_temperature_0cm`/`_6cm`/`_18cm`/`_54cm`,
 `soil_moisture_0_to_1cm`/`_1_to_3cm`/`_3_to_9cm`/`_9_to_27cm`/`_27_to_81cm`, `is_day`.

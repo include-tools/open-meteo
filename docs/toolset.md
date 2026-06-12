@@ -487,7 +487,7 @@ variables ≤ 60.
 (+`_low`/`_mid`/`_high`), `visibility`, `wind_speed_10m`/`_80m`/`_120m`/`_180m`,
 `wind_direction_*`, `wind_gusts_10m`, `shortwave_radiation`, `direct_radiation`,
 `diffuse_radiation`, `direct_normal_irradiance`, `global_tilted_irradiance`,
-`terrestrial_solar_radiation`, `evapotranspiration`, `et0_fao_evapotranspiration`,
+`terrestrial_radiation`, `terrestrial_radiation_instant`, `evapotranspiration`, `et0_fao_evapotranspiration`,
 `vapour_pressure_deficit`, `cape`, `soil_temperature_0cm`/`_6cm`/`_18cm`/`_54cm`,
 `soil_moisture_0_to_1cm`/`_1_to_3cm`/`_3_to_9cm`/`_9_to_27cm`/`_27_to_81cm`, `is_day`, and
 pressure-level variables `temperature_{level}hPa` / `wind_speed_{level}hPa` /
