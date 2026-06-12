@@ -1,0 +1,37 @@
+{
+  "name": "flood.get resolves a place first, then fetches daily river discharge",
+  "tool": "flood.get",
+  "args": {
+    "location": {
+      "place": "Berlin"
+    },
+    "daily": {
+      "$set": [
+        "river_discharge"
+      ]
+    },
+    "forecast_days": 1
+  },
+  "cassette": "flood.get.place",
+  "expect": {
+    "contains": [
+      "\"source\":\"geocoded\"",
+      "\"name\":\"Berlin\"",
+      "\"status\":\"success\"",
+      "river_discharge",
+      "\"locations_returned\":1"
+    ],
+    "calls": [
+      {
+        "method": "GET",
+        "host": "geocoding-api.open-meteo.com",
+        "path": "/v1/search"
+      },
+      {
+        "method": "GET",
+        "host": "flood-api.open-meteo.com",
+        "path": "/v1/flood"
+      }
+    ]
+  }
+}
