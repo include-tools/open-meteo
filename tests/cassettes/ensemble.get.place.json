@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "episodes": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://geocoding-api.open-meteo.com/v1/search?name=Berlin&count=1&language=en&format=json",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Encoding": [
+            "deflate"
+          ],
+          "Content-Length": [
+            "257"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 16:55:54 GMT"
+          ],
+          "X-Encoding-Time": [
+            "0.002396106719970703 ms"
+          ]
+        },
+        "body": {
+          "results": [
+            {
+              "id": 2950159,
+              "name": "Berlin",
+              "latitude": 52.52437,
+              "longitude": 13.41053,
+              "elevation": 74,
+              "feature_code": "PPLC",
+              "country_code": "DE",
+              "admin1_id": 2950157,
+              "admin3_id": 6547383,
+              "admin4_id": 6547539,
+              "timezone": "Europe/Berlin",
+              "population": 3426354,
+              "postcodes": [
+                "10967",
+                "13347"
+              ],
+              "country_id": 2921044,
+              "country": "Germany",
+              "admin1": "State of Berlin",
+              "admin3": "Berlin, Stadt",
+              "admin4": "Berlin"
+            }
+          ],
+          "generationtime_ms": 0.5105734
+        }
+      },
+      "recorded_at": "2026-06-12T16:55:54.000Z"
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://ensemble-api.open-meteo.com/v1/ensemble?models=icon_seamless_eps&daily=temperature_2m_max&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&timezone=auto&cell_selection=land&forecast_days=1&past_days=0&latitude=52.52437&longitude=13.41053&timeformat=iso8601",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Encoding": [
+            "deflate"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 16:55:54 GMT"
+          ],
+          "Transfer-Encoding": [
+            "chunked"
+          ]
+        },
+        "body": {
+          "latitude": 52.5,
+          "longitude": 13.375,
+          "generationtime_ms": 0.4354715347290039,
+          "utc_offset_seconds": 7200,
+          "timezone": "Europe/Berlin",
+          "timezone_abbreviation": "GMT+2",
+          "elevation": 46,
+          "daily_units": {
+            "time": "iso8601",
+            "temperature_2m_max": "°C",
+            "temperature_2m_max_member01": "°C",
+            "temperature_2m_max_member02": "°C",
+            "temperature_2m_max_member03": "°C",
+            "temperature_2m_max_member04": "°C",
+            "temperature_2m_max_member05": "°C",
+            "temperature_2m_max_member06": "°C",
+            "temperature_2m_max_member07": "°C",
+            "temperature_2m_max_member08": "°C",
+            "temperature_2m_max_member09": "°C",
+            "temperature_2m_max_member10": "°C",
+            "temperature_2m_max_member11": "°C",
+            "temperature_2m_max_member12": "°C",
+            "temperature_2m_max_member13": "°C",
+            "temperature_2m_max_member14": "°C",
+            "temperature_2m_max_member15": "°C",
+            "temperature_2m_max_member16": "°C",
+            "temperature_2m_max_member17": "°C",
+            "temperature_2m_max_member18": "°C",
+            "temperature_2m_max_member19": "°C",
+            "temperature_2m_max_member20": "°C",
+            "temperature_2m_max_member21": "°C",
+            "temperature_2m_max_member22": "°C",
+            "temperature_2m_max_member23": "°C",
+            "temperature_2m_max_member24": "°C",
+            "temperature_2m_max_member25": "°C",
+            "temperature_2m_max_member26": "°C",
+            "temperature_2m_max_member27": "°C",
+            "temperature_2m_max_member28": "°C",
+            "temperature_2m_max_member29": "°C",
+            "temperature_2m_max_member30": "°C",
+            "temperature_2m_max_member31": "°C",
+            "temperature_2m_max_member32": "°C",
+            "temperature_2m_max_member33": "°C",
+            "temperature_2m_max_member34": "°C",
+            "temperature_2m_max_member35": "°C",
+            "temperature_2m_max_member36": "°C",
+            "temperature_2m_max_member37": "°C",
+            "temperature_2m_max_member38": "°C",
+            "temperature_2m_max_member39": "°C"
+          },
+          "daily": {
+            "time": [
+              "2026-06-12"
+            ],
+            "temperature_2m_max": [
+              18
+            ],
+            "temperature_2m_max_member01": [
+              17.4
+            ],
+            "temperature_2m_max_member02": [
+              17.3
+            ],
+            "temperature_2m_max_member03": [
+              16.9
+            ],
+            "temperature_2m_max_member04": [
+              17.5
+            ],
+            "temperature_2m_max_member05": [
+              17.4
+            ],
+            "temperature_2m_max_member06": [
+              17.6
+            ],
+            "temperature_2m_max_member07": [
+              17.7
+            ],
+            "temperature_2m_max_member08": [
+              16.1
+            ],
+            "temperature_2m_max_member09": [
+              17.5
+            ],
+            "temperature_2m_max_member10": [
+              17.7
+            ],
+            "temperature_2m_max_member11": [
+              18
+            ],
+            "temperature_2m_max_member12": [
+              16.1
+            ],
+            "temperature_2m_max_member13": [
+              17.5
+            ],
+            "temperature_2m_max_member14": [
+              16.9
+            ],
+            "temperature_2m_max_member15": [
+              17.6
+            ],
+            "temperature_2m_max_member16": [
+              18.3
+            ],
+            "temperature_2m_max_member17": [
+              17.2
+            ],
+            "temperature_2m_max_member18": [
+              17.9
+            ],
+            "temperature_2m_max_member19": [
+              17.4
+            ],
+            "temperature_2m_max_member20": [
+              18.6
+            ],
+            "temperature_2m_max_member21": [
+              17.5
+            ],
+            "temperature_2m_max_member22": [
+              17.2
+            ],
+            "temperature_2m_max_member23": [
+              18.2
+            ],
+            "temperature_2m_max_member24": [
+              17.3
+            ],
+            "temperature_2m_max_member25": [
+              18.3
+            ],
+            "temperature_2m_max_member26": [
+              18.5
+            ],
+            "temperature_2m_max_member27": [
+              18.5
+            ],
+            "temperature_2m_max_member28": [
+              16.6
+            ],
+            "temperature_2m_max_member29": [
+              17.9
+            ],
+            "temperature_2m_max_member30": [
+              17.1
+            ],
+            "temperature_2m_max_member31": [
+              17.8
+            ],
+            "temperature_2m_max_member32": [
+              17.5
+            ],
+            "temperature_2m_max_member33": [
+              16.7
+            ],
+            "temperature_2m_max_member34": [
+              17
+            ],
+            "temperature_2m_max_member35": [
+              18.1
+            ],
+            "temperature_2m_max_member36": [
+              17.9
+            ],
+            "temperature_2m_max_member37": [
+              16.8
+            ],
+            "temperature_2m_max_member38": [
+              17.8
+            ],
+            "temperature_2m_max_member39": [
+              17.2
+            ]
+          }
+        }
+      },
+      "recorded_at": "2026-06-12T16:55:54.000Z"
+    }
+  ]
+}
