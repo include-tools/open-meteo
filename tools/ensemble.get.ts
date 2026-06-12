@@ -106,8 +106,14 @@ export default async function tool(
     variables: variableCount,
     forecast_days: window.forecast_days ?? null,
     past_days: window.past_days ?? null,
+    forecast_hours: null,
+    past_hours: null,
+    forecast_minutely_15: null,
+    past_minutely_15: null,
     start: null,
     end: null,
+    start_hour: null,
+    end_hour: null,
     max_points: MAX_POINTS,
     max_time_steps: MAX_TIME_STEPS,
   };
@@ -120,6 +126,11 @@ export default async function tool(
     query: q,
     requested,
     variableCount,
+    requestedVariableNames: new Set([
+      ...(hourly ? Array.from(hourly) : []),
+      ...(daily ? Array.from(daily) : []),
+    ]),
+    memberSeriesAccounting: true,
     spanDays,
     requestedLimits,
   });

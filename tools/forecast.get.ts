@@ -9,6 +9,7 @@ import {
   csv,
   distinctVariableCount,
   hasExplicitWindow,
+  omError,
   runWeather,
   validateLocation,
   validateVariables,
@@ -20,6 +21,48 @@ import {
   type WeatherResult,
 } from "../lib/openmeteo.ts";
 import { FORECAST_CURRENT_VARS, FORECAST_DAILY_VARS, FORECAST_HOURLY_VARS } from "../lib/vocab.ts";
+
+function assertDateRange(start: Date | undefined, end: Date | undefined, startField: string, endField: string): void {
+  if (start === undefined && end === undefined) return;
+  if (start === undefined || end === undefined) {
+    throw omError("invalid_input", `${startField} and ${endField} must be supplied together`);
+  }
+  if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
+    throw omError("invalid_input", `${startField} must be a valid Date`);
+  }
+  if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
+    throw omError("invalid_input", `${endField} must be a valid Date`);
+  }
+  if (start.getTime() > end.getTime()) {
+    throw omError("invalid_input", `${startField} must be on or before ${endField}`);
+  }
+}
+
+function assertEnum(value: string | undefined, allowed: readonly string[], field: string): void {
+  if (value === undefined) return;
+  if (!allowed.includes(value)) {
+    throw omError("invalid_input", `${field} must be one of ${allowed.join(", ")}, got ${value}`);
+  }
+}
+
+function assertOptionalStringSet(value: Set<string> | undefined, field: string): void {
+  if (value === undefined) return;
+  if (!(value instanceof Set)) {
+    throw omError("invalid_input", `${field} must be a set of strings`);
+  }
+  for (const item of value) {
+    if (typeof item !== "string" || item.trim().length === 0) {
+      throw omError("invalid_input", `${field} must contain only non-empty strings`);
+    }
+  }
+}
+
+function assertTimezone(value: string | undefined): void {
+  if (value === undefined) return;
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw omError("invalid_input", "timezone must be a non-empty IANA timezone name or auto");
+  }
+}
 
 /**
  * Current conditions and short-term forecast (current / hourly / daily),
@@ -84,6 +127,17 @@ export default async function tool(
   assertPositiveInt(past_hours, "past_hours");
   assertPositiveInt(forecast_minutely_15, "forecast_minutely_15");
   assertPositiveInt(past_minutely_15, "past_minutely_15");
+  assertDateRange(start, end, "start", "end");
+  assertDateRange(start_hour, end_hour, "start_hour", "end_hour");
+  if (start !== undefined && start_hour !== undefined) {
+    throw omError("invalid_input", "use either start/end or start_hour/end_hour, not both");
+  }
+  assertTimezone(timezone);
+  assertEnum(temperature_unit, ["celsius", "fahrenheit"], "temperature_unit");
+  assertEnum(wind_speed_unit, ["kmh", "ms", "mph", "kn"], "wind_speed_unit");
+  assertEnum(precipitation_unit, ["mm", "inch"], "precipitation_unit");
+  assertEnum(cell_selection, ["land", "sea", "nearest"], "cell_selection");
+  assertOptionalStringSet(models, "models");
 
   const variableCount = distinctVariableCount(current, hourly, daily);
   assertVariableBudget(variableCount);
@@ -127,14 +181,21 @@ export default async function tool(
   const locationCount = validateLocation(location, true, true).count;
   assertRange(requested, spanDays, locationCount);
 
-  const usedRange = !!(start && end);
+  const usedDateRange = !!(start && end);
+  const usedHourRange = !!(start_hour && end_hour);
   const requestedLimits: RequestedLimits = {
     locations: locationCount,
     variables: variableCount,
-    forecast_days: usedRange ? null : window.forecast_days ?? null,
-    past_days: usedRange ? null : window.past_days ?? null,
+    forecast_days: usedDateRange || usedHourRange ? null : window.forecast_days ?? null,
+    past_days: usedDateRange || usedHourRange ? null : window.past_days ?? null,
+    forecast_hours: usedDateRange || usedHourRange ? null : forecast_hours ?? null,
+    past_hours: usedDateRange || usedHourRange ? null : past_hours ?? null,
+    forecast_minutely_15: usedDateRange || usedHourRange ? null : forecast_minutely_15 ?? null,
+    past_minutely_15: usedDateRange || usedHourRange ? null : past_minutely_15 ?? null,
     start: start ?? null,
     end: end ?? null,
+    start_hour: start_hour ?? null,
+    end_hour: end_hour ?? null,
     max_points: MAX_POINTS,
     max_time_steps: MAX_TIME_STEPS,
   };
@@ -147,6 +208,11 @@ export default async function tool(
     query: q,
     requested,
     variableCount,
+    requestedVariableNames: new Set([
+      ...(current ? Array.from(current) : []),
+      ...(hourly ? Array.from(hourly) : []),
+      ...(daily ? Array.from(daily) : []),
+    ]),
     spanDays,
     requestedLimits,
     allowElevationOverride: true,

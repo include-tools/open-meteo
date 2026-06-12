@@ -122,23 +122,31 @@ arrays into typed, unit-tagged series. Present only for the granularities reques
 
 ```
 TimeSeries = {
-  time: Date[]                       // parsed from the iso8601 array; ordered ascending; length = N steps
-  values: Map<string, (number|Date|null)[]> // variable name -> series; each array length === time.length
-  units: Map<string, string>         // variable name -> unit string from <block>_units
-  descriptions: Map<string, string[]> | null  // present only when "weather_code" requested
+  time: Date[]                       // parsed iso8601 array; ordered ascending; length = N steps; 0..MAX_TIME_STEPS
+  values: Map<string, (number|Date|null)[]> // variable/member key -> series; 0..MAX_SERIES_PER_BLOCK keys; each array length === time.length
+  units: Map<string, string>         // variable/member key -> unit string; 0..values.size keys
+  descriptions: Map<string, string[]> | null  // null unless "weather_code" returned; otherwise exactly 1 key
 }
 ```
 
 - `values` iterates in the order variables were requested; a per-step missing value is `null`.
+  For member-fan-out endpoints, returned member keys are included in upstream response order.
+  The parser rejects a block with more than `MAX_SERIES_PER_BLOCK` (= 4 096) returned series,
+  or with any series array length different from `time.length`; it never truncates.
 - Numeric/weather variables are `number | null`; timestamp-valued response series are
   `Date | null`. The documented Forecast `daily` variables `sunrise` and `sunset` are the
   Date-valued series currently exposed through this shape.
+- `time.length` is bounded to `MAX_TIME_STEPS` (= 200 000) per `TimeSeries`; the successful
+  whole weather response is also pre-bounded by estimated steps × locations before the data call.
+- `units` may omit keys when upstream omits a unit for that returned series; omitted units are
+  represented by absent map entries, not `null` values.
 - `time` instants are computed from the iso8601 strings **using the returned
   `utc_offset_seconds`** so each `Date` is a correct UTC instant; render local wall-clock via
   `ResolvedLocation.utc_offset_seconds`. `daily` `sunrise`/`sunset` are likewise `Date`s.
 - `descriptions` maps `"weather_code"` to a parallel array of human strings via the published
   WMO interpretation table (0 = "Clear sky" … 95/96/99 = "Thunderstorm"; see Forecast docs).
-  It is `null` when `weather_code` was not requested.
+  The descriptions array length is exactly `time.length`. It is `null` when `weather_code` was
+  not returned, including tools that do not expose weather codes.
 - `current` is represented as a `TimeSeries` of length 1 (single instant) for shape
   consistency; its `interval` seconds, when present, is surfaced in `actual_counts`.
 
@@ -162,10 +170,16 @@ outputs. Field meanings are defined per tool; the common weather shape is:
 RequestedLimits = {
   locations: number                  // count of points queried (place => 1)
   variables: number                  // total distinct variable names across current+hourly+daily
-  forecast_days: number | null       // as requested or defaulted; null when a start/end range was used
+  forecast_days: number | null       // day-window value; null for explicit date/hour ranges or unsupported tools
   past_days: number | null
-  start: Date | null                 // when a date/hour range was used
+  forecast_hours: number | null      // as requested; null unless an hour-count window was used
+  past_hours: number | null
+  forecast_minutely_15: number | null // forecast.get only; null for all other tools or when unused
+  past_minutely_15: number | null
+  start: Date | null                 // when an explicit date range was used; otherwise null
   end: Date | null
+  start_hour: Date | null            // when an explicit hourly range was used; otherwise null
+  end_hour: Date | null
   max_points: number                 // MAX_POINTS in force
   max_time_steps: number             // MAX_TIME_STEPS in force
 }
@@ -174,6 +188,7 @@ ActualCounts = {
   locations_returned: number         // length of locations[]; equals locations on success
   time_steps_returned: number        // total time steps summed across all returned blocks and locations
   variables_returned: number         // distinct variable series actually present in the response
+  member_series_returned: number | null // fan-out series beyond requested base variable names; null for non-fan-out tools
   estimated_api_calls: number        // documented call-weight estimate (see Global bounds)
   current_interval_seconds: number | null  // from current.interval when current requested
 }
@@ -181,6 +196,10 @@ ActualCounts = {
 
 `locations` counts queried points (a `place` counts as 1). `variables` counts distinct
 requested variable names; the `> 10 variables` call-weight crossover is computed on this.
+Unsupported accounting dimensions are always present as `null`, not omitted. For example,
+daily-only tools return `forecast_hours: null` and `start_hour: null`; non-fan-out tools return
+`member_series_returned: null`; a fan-out request that returns no extra member keys returns
+`member_series_returned: 0`.
 Failed-/omitted-item accounting: a single Open-Meteo data request is atomic per call — it
 either returns all requested points/steps or fails as a whole — so there is no per-point
 partial success; `locations_returned < locations` cannot occur on a `success` result and only
@@ -229,6 +248,7 @@ All eight Open-Meteo subdomains the tools call, declared in `toolbox.devpkg.json
 | `MAX_POINTS` (weather batch per call) | **50** (self-imposed) | Upstream max per multi-coordinate weather request is **not documented**; 50 caps call-weight blow-up (cost ×locations). Over-limit → `invalid_input` before any call. |
 | `MAX_TIME_STEPS` (steps × locations per response) | **200 000** (self-imposed) | Open-Meteo has no pagination and returns the full range in one body; this rejects pathological hourly-over-decades requests. Exceeded → `range_too_large` before any call. |
 | `MAX_VARIABLES` (distinct names per request) | **60** (self-imposed) | No documented upstream max; bounds response width. Over-limit → `invalid_input`. The **call-weight** crossover is at **> 10**. |
+| `MAX_SERIES_PER_BLOCK` (returned `TimeSeries.values` keys) | **4 096** (self-imposed) | Bounds unexpected upstream width and ensemble/member fan-out in a single `current`/`hourly`/`daily` block. Exceeded → `upstream_unavailable`; no truncation. |
 | `forecast_days` default / max | 7 / **16** (Forecast), **35** (Ensemble), **8** (Marine), **7** (Air Quality), **210** (Flood) | docs |
 | `past_days` default / max | 0 / **92** (day-based endpoints) | docs |
 | `geocoding count` default / max | 10 / **100** | docs |
@@ -487,13 +507,24 @@ cell_selection?: "land" | "sea" | "nearest"        // default "land"
 models?: Set<string>               // default Best Match ("auto")
 ```
 
-Validation (all pre-call): at least one of `current`/`hourly`/`daily` must be
-non-empty (`invalid_input` otherwise); every variable name must be in the known Forecast
-vocabulary (below) or `invalid_input` listing the bad names; `forecast_days` 0..16 and
-`past_days` 0..92 or `invalid_input`; `forecast_hours`/`past_hours` and
-`forecast_minutely_15`/`past_minutely_15`, when supplied, must be positive integers; `points`
-length 1..50; per-point `elevation` is valid only for a single explicit point; estimated
-steps × locations ≤ 200 000 or `range_too_large`; total distinct variables ≤ 60.
+Validation (all pre-call): `location` must provide exactly one non-empty `points[]` or `place`;
+`points` length 1..50 with latitude in -90..90 and longitude in -180..180; `countryCode`, when
+used with `place`, must be two letters. Per-point `elevation` is valid only for a single
+explicit point. At least one of `current`/`hourly`/`daily` must be non-empty; every variable name
+must be in the known Forecast vocabulary (below) or `invalid_input` lists the bad names.
+`forecast_days` must be an integer 0..16; `past_days` 0..92; `forecast_hours`/`past_hours` and
+`forecast_minutely_15`/`past_minutely_15`, when supplied, must be positive integers. `start` and
+`end` have no default, must be valid `Date`s supplied together with `start <= end`, and are
+mutually exclusive with `start_hour`/`end_hour`; `start_hour` and `end_hour` follow the same
+pairing/date-order rule. `timezone` defaults to `auto` and, when supplied, must be a non-empty
+string (`auto` or an IANA name; unknown IANA names may still be rejected upstream as
+`bad_request`). Units must be one of their declared enums:
+`temperature_unit` `celsius|fahrenheit` (default `celsius`), `wind_speed_unit`
+`kmh|ms|mph|kn` (default `kmh`), and `precipitation_unit` `mm|inch` (default `mm`).
+`cell_selection` must be `land|sea|nearest` (default `land`). `models` defaults to upstream Best
+Match when omitted or empty; when supplied, it must be a set of non-empty model-name strings
+(unknown model names are left for upstream validation because the available model list changes).
+Estimated steps × locations ≤ 200 000 or `range_too_large`; total distinct variables ≤ 60.
 
 **Known variables.** *Hourly:* `temperature_2m`, `relative_humidity_2m`, `dew_point_2m`,
 `apparent_temperature`, `precipitation`, `rain`, `showers`, `snowfall`, `snow_depth`,
@@ -598,9 +629,25 @@ end not beyond "today − recent lag" is **not** enforced (upstream serves what 
 docs note a ~5-day reanalysis lag — recent days may be absent/provisional; steps × locations ≤
 200 000 or `range_too_large`.
 
-**Outputs.** Identical to `forecast.get` (`locations: WeatherLocationResult[]` with
-`hourly`/`daily` `TimeSeries`; `current` always `null`). `requested_limits` uses `start`/`end`
-(non-null) with `forecast_days`/`past_days` `null`.
+**Outputs.**
+
+```
+{
+  status: "success"
+  locations: WeatherLocationResult[]   // current always null; hourly/daily null only when not requested
+  requested_limits: RequestedLimits     // start/end are required non-null Dates
+  actual_counts: ActualCounts           // current_interval_seconds null; member_series_returned null
+  generationtime_ms: number | null
+}
+```
+
+`requested_limits.locations` is 1 for `place` or the `points.length`; `variables` is the
+distinct requested hourly/daily variable count. Because archive is date-range only,
+`requested_limits.start` and `requested_limits.end` are non-null, while `forecast_days`,
+`past_days`, `forecast_hours`, `past_hours`, `forecast_minutely_15`,
+`past_minutely_15`, `start_hour`, and `end_hour` are always `null`. `locations[].current` is
+always `null`; `locations[].hourly`/`daily` are `TimeSeries` when requested, otherwise `null`.
+There is no member fan-out, so `actual_counts.member_series_returned` is `null`.
 
 **Bounds and truncation.** Range validated up front; over-`MAX_TIME_STEPS` → `range_too_large`.
 No paging; full range returned in one body. Archive soil variables use layer names
@@ -623,6 +670,9 @@ and reanalysis can be revised, so a fixed range is only *effectively* stable, no
   `timezone=auto`, no `apikey`; assert `daily.time.length=7`.
 - *Backfill batch:* `points` length 3, `hourly={temperature_2m,precipitation}` → CSV coords,
   `locations.length=3`.
+- *Empty place:* place geocoding fixture omits `results` → exactly 1
+  `GET geocoding-api.open-meteo.com/v1/search?count=1`, then **0** archive calls; throws
+  `location_not_found`.
 - *Validation:* `start>end` → `invalid_input`, **0** calls. Range over cap → `range_too_large`,
   0 calls.
 - *Errors:* 400/429 fixtures map as above.
@@ -724,10 +774,30 @@ Vocabulary: `pm10`, `pm2_5`, `carbon_monoxide`, `nitrogen_dioxide`,
 `us_aqi`(+ the documented sub-indices incl. `_carbon_monoxide`). Unknown names, invalid day/hour
 counts, one-sided/reversed ranges, or simultaneous date and hour ranges → `invalid_input`.
 
-**Outputs.** `locations: WeatherLocationResult[]` with `current`/`hourly` populated as requested
-(`daily` `null`; this API has no daily block). `TimeSeries` carries `units` from `*_units`.
-`requested_limits`/`actual_counts` as standard. No `weather_code`/`descriptions` here
-(`descriptions` is `null`).
+**Outputs.**
+
+```
+{
+  status: "success"
+  locations: WeatherLocationResult[]   // current/hourly as requested; daily always null
+  requested_limits: RequestedLimits
+  actual_counts: ActualCounts           // member_series_returned null
+  generationtime_ms: number | null
+}
+```
+
+`locations[].daily` is always `null`; `locations[].current`/`hourly` are `TimeSeries` when
+requested, otherwise `null`. `TimeSeries.units` comes from upstream `*_units`.
+`TimeSeries.descriptions` is always `null` because air-quality has no `weather_code`.
+`requested_limits.locations` is 1 for `place` or `points.length`; `variables` is the distinct
+current/hourly variable count. With default day windows, `forecast_days=5`, `past_days=0`, and
+all hour/date fields are `null`. With `forecast_hours`/`past_hours` and no explicit
+date/hour range, those hour-count fields echo the emitted request and `forecast_days`/
+`past_days` are `null` unless explicitly also supplied. With `start`/`end`, those dates are
+non-null and day/hour-count fields are `null`. With `start_hour`/`end_hour`, those hourly dates
+are non-null and date/day/hour-count fields are `null`.
+`forecast_minutely_15` and `past_minutely_15` are always `null` (unsupported). No member fan-out
+exists, so `actual_counts.member_series_returned` is `null`.
 
 **Bounds and truncation.** `forecast_days` ≤ 7, `past_days` ≤ 92; steps × locations ≤ 200 000.
 Pollen variables return `null` outside Europe (represented as `null` series entries), not an
@@ -744,6 +814,9 @@ time-window params, `timezone`, `cell_selection`.
 - *Success:* `current={us_aqi,pm2_5}` → 1 call, `GET air-quality-api.open-meteo.com/v1/air-quality`,
   `cell_selection=nearest` default in query, no `apikey`.
 - *Pollen outside Europe:* fixture with `null` pollen series → series present with `null` entries.
+- *Empty place:* place geocoding fixture omits `results` → exactly 1
+  `GET geocoding-api.open-meteo.com/v1/search?count=1`, then **0** air-quality calls; throws
+  `location_not_found`.
 - *Boundary:* `forecast_days=7` ok; `8` → `invalid_input`, 0 calls.
 - *Boundary:* one-sided `start` without `end`, reversed `start_hour`/`end_hour`, or simultaneous
   date and hour ranges → `invalid_input`, **0** calls.
@@ -778,8 +851,28 @@ cells.
 `wind_wave_period_max`, `swell_wave_period_max`, `wind_wave_peak_period_max`,
 `swell_wave_peak_period_max`. Unknown names / `forecast_days`>8 → `invalid_input`.
 
-**Outputs.** `locations: WeatherLocationResult[]` with requested `current`/`hourly`/`daily`
-(`descriptions` `null`). Standard accounting.
+**Outputs.**
+
+```
+{
+  status: "success"
+  locations: WeatherLocationResult[]   // current/hourly/daily as requested
+  requested_limits: RequestedLimits
+  actual_counts: ActualCounts           // member_series_returned null
+  generationtime_ms: number | null
+}
+```
+
+`locations[].current`, `hourly`, and `daily` are `TimeSeries` exactly for the requested blocks;
+unrequested blocks are `null`. Marine has no `weather_code`, so every returned `TimeSeries`
+has `descriptions: null`. `requested_limits.locations` is 1 for `place` or `points.length`;
+`variables` is the distinct requested current/hourly/daily variable count. Defaults set
+`forecast_days=5` and `past_days=0`. If an explicit `start`/`end` date range is used, those
+fields are non-null and day/hour-count fields are `null`; if `start_hour`/`end_hour` is used,
+those hourly fields are non-null and date/day/hour-count fields are `null`.
+`forecast_hours`/`past_hours` echo positive hour-count requests only when no explicit date/hour
+range is active. `forecast_minutely_15` and `past_minutely_15` are always `null` (unsupported).
+No member fan-out exists, so `actual_counts.member_series_returned` is `null`.
 
 **Bounds and truncation.** `forecast_days` ≤ 8, `past_days` ≤ 92; steps × locations ≤ 200 000.
 
@@ -796,6 +889,9 @@ time-window params, `timezone`, `cell_selection`.
 - *Current vocabulary:* `current={wave_height}` is valid and uses the `current` query
   parameter; `current={wave_height_max}` → `invalid_input`, **0** calls.
 - *Imperial:* `length_unit=imperial` → query reflects it; `units` shows imperial.
+- *Empty place:* place geocoding fixture omits `results` → exactly 1
+  `GET geocoding-api.open-meteo.com/v1/search?count=1`, then **0** marine calls; throws
+  `location_not_found`.
 - *Boundary:* `forecast_days=8` ok, `9` → `invalid_input`.
 - *Errors:* 400/429 as above.
 
@@ -828,10 +924,29 @@ Vocabulary: `river_discharge` and the forecast-only ensemble statistics `river_d
 `_median`, `_max`, `_min`, `_p25`, `_p75` (these are unavailable for consolidated historical
 data). Unknown names → `invalid_input`; `forecast_days`>210 → `invalid_input`.
 
-**Outputs.** `locations: WeatherLocationResult[]` with only `daily` populated
-(`current`/`hourly`/`descriptions` `null`). When `ensemble=true`, the additional member series
-appear as extra keys in `daily.values`. Standard accounting; `requested_limits` includes
-`forecast_days`/`past_days` and, when used, `start`/`end`.
+**Outputs.**
+
+```
+{
+  status: "success"
+  locations: WeatherLocationResult[]   // daily only; current/hourly always null
+  requested_limits: RequestedLimits
+  actual_counts: ActualCounts           // member_series_returned null unless ensemble=true
+  generationtime_ms: number | null
+}
+```
+
+`locations[].current` and `locations[].hourly` are always `null`; `locations[].daily` is a
+`TimeSeries`. Flood has no `weather_code`, so `daily.descriptions` is `null`. When
+`ensemble=true`, additional upstream member series appear as extra keys in `daily.values`;
+`actual_counts.variables_returned` counts all returned daily series, and
+`actual_counts.member_series_returned` counts returned keys beyond the requested base `daily`
+names. When `ensemble` is false/omitted, `member_series_returned` is `null`; when
+`ensemble=true` but no extra member keys are returned, it is `0`. `requested_limits.locations`
+is 1 for `place` or `points.length`; `variables` is `daily.size`. Day-window output sets
+`forecast_days`/`past_days` (defaults 92/0); explicit `start`/`end` date ranges set those dates
+non-null and day counts `null`. `forecast_hours`, `past_hours`, `forecast_minutely_15`,
+`past_minutely_15`, `start_hour`, and `end_hour` are always `null` (unsupported).
 
 **Bounds and truncation.** `forecast_days` ≤ 210 (documented), `past_days` ≤ 92 (self-imposed —
 upstream flood `past_days` max is not documented), steps × locations ≤ 200 000.
@@ -880,16 +995,36 @@ variables at the 19 documented levels; `daily` uses the Forecast daily vocabular
 `meteoswiss_icon_ch1`, `meteoswiss_icon_ch2`. Empty `models` → `invalid_input`;
 `forecast_days`>35 → `invalid_input`.
 
-**Outputs.** `locations: WeatherLocationResult[]` with `hourly`/`daily` populated. Each ensemble
-member is a **separate suffixed series** (e.g. `temperature_2m_member01`, `…_member02`, …) kept
-as distinct keys in `TimeSeries.values`; the exact member-suffix format is taken verbatim from
-the upstream response (the research notes it is not quoted in the text spec, so the tool does not
-synthesize names — it preserves whatever keys upstream returns). `actual_counts.variables_returned`
-counts every member series. Standard accounting.
+**Outputs.**
 
-**Bounds and truncation.** `forecast_days` ≤ 35, `past_days` ≤ 92; steps × locations × members
-counted toward `MAX_TIME_STEPS` (member fan-out is the main width driver here) — over-cap →
-`range_too_large`.
+```
+{
+  status: "success"
+  locations: WeatherLocationResult[]   // hourly/daily as requested; current always null
+  requested_limits: RequestedLimits
+  actual_counts: ActualCounts           // member_series_returned is a number
+  generationtime_ms: number | null
+}
+```
+
+`locations[].current` is always `null`; `hourly`/`daily` are `TimeSeries` exactly for requested
+blocks, otherwise `null`. Each ensemble member is a **separate suffixed series** (e.g.
+`temperature_2m_member01`, `…_member02`, …) kept as distinct keys in `TimeSeries.values`; the
+exact member-suffix format is taken verbatim from the upstream response (the research notes it is
+not quoted in the text spec, so the tool does not synthesize names — it preserves whatever keys
+upstream returns). `actual_counts.variables_returned` counts every returned member/base series.
+`actual_counts.member_series_returned` counts returned keys beyond the requested base
+`hourly`/`daily` names; for normal ensemble fan-out it is the returned member-series count, and
+it is `0` if upstream returns only base keys. `requested_limits.locations` is 1 for `place` or
+`points.length`; `variables` is the distinct requested base hourly/daily variable count.
+`forecast_days`/`past_days` echo the request or defaults 7/0. `forecast_hours`, `past_hours`,
+`forecast_minutely_15`, `past_minutely_15`, `start`, `end`, `start_hour`, and `end_hour` are
+always `null` (unsupported).
+
+**Bounds and truncation.** `forecast_days` ≤ 35, `past_days` ≤ 92; requested steps × locations
+≤ `MAX_TIME_STEPS` pre-call, and returned member fan-out within each `TimeSeries` block is
+bounded by `MAX_SERIES_PER_BLOCK` post-response. Over time-step cap → `range_too_large`;
+over returned-series cap → `upstream_unavailable`. No silent truncation.
 
 **Upstream call plan.** Optional `place` geocoding then
 `GET https://ensemble-api.open-meteo.com/v1/ensemble` with comma-joined `models`,
@@ -903,12 +1038,16 @@ otherwise. `@effect readOnly`; **not** `@idempotent` (ensembles update each cycl
   `GET ensemble-api.open-meteo.com/v1/ensemble`, query has `models=icon_seamless_eps`, no
   `apikey`; assert multiple `temperature_2m_member*` keys present in `values`.
 - *Validation:* empty `models` → `invalid_input`, **0** calls.
+- *Empty place:* place geocoding fixture omits `results` → exactly 1
+  `GET geocoding-api.open-meteo.com/v1/search?count=1`, then **0** ensemble calls; throws
+  `location_not_found`.
 - *Boundary:* `forecast_days=35` succeeds with exactly 1 `GET /v1/ensemble` call; `36` →
   `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** Preserve upstream member-suffix keys exactly; the agent computes
-spread/percentiles across them. Member explosion is the reason `MAX_TIME_STEPS` counts members.
+spread/percentiles across them. Member explosion is reported via
+`actual_counts.member_series_returned` and bounded by `MAX_SERIES_PER_BLOCK`.
 
 ---
 

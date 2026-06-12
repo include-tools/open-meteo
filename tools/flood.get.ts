@@ -76,8 +76,14 @@ export default async function tool(
     variables: variableCount,
     forecast_days: usedRange ? null : forecast_days ?? 92,
     past_days: usedRange ? null : past_days ?? 0,
+    forecast_hours: null,
+    past_hours: null,
+    forecast_minutely_15: null,
+    past_minutely_15: null,
     start: start ?? null,
     end: end ?? null,
+    start_hour: null,
+    end_hour: null,
     max_points: MAX_POINTS,
     max_time_steps: MAX_TIME_STEPS,
   };
@@ -90,6 +96,8 @@ export default async function tool(
     query: q,
     requested,
     variableCount,
+    requestedVariableNames: daily,
+    memberSeriesAccounting: ensemble === true,
     spanDays,
     requestedLimits,
   });

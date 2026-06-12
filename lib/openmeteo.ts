@@ -23,6 +23,7 @@ export const HOST_GEOCODING = "geocoding-api.open-meteo.com";
 export const MAX_POINTS = 50;
 export const MAX_TIME_STEPS = 200_000;
 export const MAX_VARIABLES = 60;
+export const MAX_SERIES_PER_BLOCK = 4_096;
 export const GEOCODING_COUNT_MAX = 100;
 export const GEOCODE_POSTCODES_MAX = 100;
 export const ELEVATION_POINTS_MAX = 100;
@@ -96,9 +97,13 @@ export interface ResolvedLocation {
 export type SeriesValue = number | Date | null;
 
 export interface TimeSeries {
+  /** Ordered UTC instants; length is bounded by MAX_TIME_STEPS. */
   time: Date[];
+  /** Returned variable/member series, bounded by MAX_SERIES_PER_BLOCK. */
   values: Map<string, SeriesValue[]>;
+  /** Unit strings for returned series when upstream provides them. */
   units: Map<string, string>;
+  /** Only weather_code descriptions; null when no weather_code series is returned. */
   descriptions: Map<string, string[]> | null;
 }
 
@@ -114,8 +119,14 @@ export interface RequestedLimits {
   variables: number;
   forecast_days: number | null;
   past_days: number | null;
+  forecast_hours: number | null;
+  past_hours: number | null;
+  forecast_minutely_15: number | null;
+  past_minutely_15: number | null;
   start: Date | null;
   end: Date | null;
+  start_hour: Date | null;
+  end_hour: Date | null;
   max_points: number;
   max_time_steps: number;
 }
@@ -124,6 +135,7 @@ export interface ActualCounts {
   locations_returned: number;
   time_steps_returned: number;
   variables_returned: number;
+  member_series_returned: number | null;
   estimated_api_calls: number;
   current_interval_seconds: number | null;
 }
@@ -594,14 +606,23 @@ function coerceValue(v: any, utcOffsetSeconds: number): SeriesValue {
 export function parseTimeSeries(block: any, units: any, utcOffsetSeconds: number, single: boolean): TimeSeries {
   const rawTime = block?.time;
   const timeArr: any[] = single ? [rawTime] : Array.isArray(rawTime) ? rawTime : [];
+  if (timeArr.length > MAX_TIME_STEPS) {
+    throw omError("upstream_unavailable", `Open-Meteo returned ${timeArr.length} time steps, exceeding MAX_TIME_STEPS=${MAX_TIME_STEPS}`);
+  }
   const time = timeArr.map((s) => parseIso(String(s), utcOffsetSeconds));
 
   const values = new Map<string, SeriesValue[]>();
   const unitMap = new Map<string, string>();
-  for (const key of Object.keys(block ?? {})) {
-    if (key === "time" || key === "interval") continue;
+  const valueKeys = Object.keys(block ?? {}).filter((key) => key !== "time" && key !== "interval");
+  if (valueKeys.length > MAX_SERIES_PER_BLOCK) {
+    throw omError("upstream_unavailable", `Open-Meteo returned ${valueKeys.length} series in one block, exceeding MAX_SERIES_PER_BLOCK=${MAX_SERIES_PER_BLOCK}`);
+  }
+  for (const key of valueKeys) {
     const rawVal = block[key];
     const arr: any[] = single ? [rawVal] : Array.isArray(rawVal) ? rawVal : [];
+    if (arr.length !== time.length) {
+      throw omError("upstream_unavailable", `Open-Meteo returned mismatched time/value lengths for ${key}`);
+    }
     values.set(key, arr.map((x) => coerceValue(x, utcOffsetSeconds)));
     if (units && typeof units[key] === "string") unitMap.set(key, units[key]);
   }
@@ -709,6 +730,9 @@ export interface WeatherRunOptions {
   requested: RequestedBlocks;
   /** Distinct requested variable names (for accounting + call weight). */
   variableCount: number;
+  /** Base variable names requested; fan-out accounting treats other returned keys as member series. */
+  requestedVariableNames?: Set<string>;
+  memberSeriesAccounting?: boolean;
   /** Estimated range span in days (for the call-weight estimate). */
   spanDays: number;
   requestedLimits: RequestedLimits;
@@ -756,6 +780,20 @@ export async function runWeather(opts: WeatherRunOptions): Promise<WeatherResult
     }
   }
 
+  let memberSeriesReturned: number | null = null;
+  if (opts.memberSeriesAccounting === true) {
+    memberSeriesReturned = 0;
+    const requestedNames = opts.requestedVariableNames ?? new Set<string>();
+    if (first) {
+      for (const ts of [first.current, first.hourly, first.daily]) {
+        if (!ts) continue;
+        for (const key of ts.values.keys()) {
+          if (!requestedNames.has(key)) memberSeriesReturned++;
+        }
+      }
+    }
+  }
+
   const currentInterval =
     opts.requested.current && typeof envelopes[0]?.current?.interval === "number"
       ? envelopes[0].current.interval
@@ -765,6 +803,7 @@ export async function runWeather(opts: WeatherRunOptions): Promise<WeatherResult
     locations_returned: locations.length,
     time_steps_returned: timeSteps,
     variables_returned: variablesReturned,
+    member_series_returned: memberSeriesReturned,
     estimated_api_calls: perLocationCallWeight(opts.variableCount, opts.spanDays) * locations.length,
     current_interval_seconds: currentInterval,
   };

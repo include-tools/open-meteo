@@ -117,14 +117,21 @@ export default async function tool(
   const locationCount = validateLocation(location, true).count;
   assertRange(requested, spanDays, locationCount);
 
-  const usedRange = !!(start && end);
+  const usedDateRange = !!(start && end);
+  const usedHourRange = !!(start_hour && end_hour);
   const requestedLimits: RequestedLimits = {
     locations: locationCount,
     variables: variableCount,
-    forecast_days: usedRange ? null : window.forecast_days ?? null,
-    past_days: usedRange ? null : window.past_days ?? null,
+    forecast_days: usedDateRange || usedHourRange ? null : window.forecast_days ?? null,
+    past_days: usedDateRange || usedHourRange ? null : window.past_days ?? null,
+    forecast_hours: usedDateRange || usedHourRange ? null : forecast_hours ?? null,
+    past_hours: usedDateRange || usedHourRange ? null : past_hours ?? null,
+    forecast_minutely_15: null,
+    past_minutely_15: null,
     start: start ?? null,
     end: end ?? null,
+    start_hour: start_hour ?? null,
+    end_hour: end_hour ?? null,
     max_points: MAX_POINTS,
     max_time_steps: MAX_TIME_STEPS,
   };

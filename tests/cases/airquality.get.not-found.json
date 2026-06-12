@@ -1,0 +1,20 @@
+{
+  "name": "airquality.get throws location_not_found and makes no data call when the place misses",
+  "tool": "airquality.get",
+  "args": {
+    "location": { "place": "Nowhereville" },
+    "current": { "$set": ["us_aqi"] }
+  },
+  "fixtures": [
+    {
+      "pattern": "geocoding-api.open-meteo.com/v1/search",
+      "json": { "generationtime_ms": 0.1 }
+    }
+  ],
+  "expect": {
+    "errorContains": "location_not_found",
+    "calls": [
+      { "method": "GET", "host": "geocoding-api.open-meteo.com", "path": "/v1/search" }
+    ]
+  }
+}

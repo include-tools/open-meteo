@@ -1,0 +1,22 @@
+{
+  "name": "archive.get throws location_not_found and makes no data call when the place misses",
+  "tool": "archive.get",
+  "args": {
+    "location": { "place": "Nowhereville" },
+    "start": { "$date": "2023-01-01T00:00:00Z" },
+    "end": { "$date": "2023-01-03T00:00:00Z" },
+    "daily": { "$set": ["temperature_2m_max"] }
+  },
+  "fixtures": [
+    {
+      "pattern": "geocoding-api.open-meteo.com/v1/search",
+      "json": { "generationtime_ms": 0.1 }
+    }
+  ],
+  "expect": {
+    "errorContains": "location_not_found",
+    "calls": [
+      { "method": "GET", "host": "geocoding-api.open-meteo.com", "path": "/v1/search" }
+    ]
+  }
+}
