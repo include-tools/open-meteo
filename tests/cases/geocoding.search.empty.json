@@ -2,12 +2,7 @@
   "name": "geocoding.search returns empty results for a 1-char name but still calls upstream",
   "tool": "geocoding.search",
   "args": { "name": "x" },
-  "fixtures": [
-    {
-      "pattern": "geocoding-api.open-meteo.com/v1/search",
-      "json": { "generationtime_ms": 0.1 }
-    }
-  ],
+  "cassette": "geocoding.search.empty",
   "expect": {
     "contains": ["\"results\":[]", "\"results_returned\":0", "\"truncated\":false"],
     "calls": [

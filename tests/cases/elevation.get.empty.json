@@ -3,6 +3,7 @@
   "tool": "elevation.get",
   "args": { "points": [] },
   "fixtures": [],
+  "why_mock": "Pure input validation rejects before any network request, so there is no upstream response to record.",
   "expect": {
     "errorContains": "invalid_input",
     "calls": []

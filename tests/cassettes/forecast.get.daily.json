@@ -4,7 +4,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://api.open-meteo.com/v1/forecast?daily=weather_code%2Ctemperature_2m_max%2Csunrise&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&cell_selection=land&forecast_days=3&latitude=52.52&longitude=13.41&timeformat=iso8601",
+        "url": "https://api.open-meteo.com/v1/forecast?daily=weather_code%2Ctemperature_2m_max%2Csunrise&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&cell_selection=land&forecast_days=3&past_days=0&latitude=52.52&longitude=13.41&timeformat=iso8601",
         "headers": {
           "Accept": [
             "*/*"

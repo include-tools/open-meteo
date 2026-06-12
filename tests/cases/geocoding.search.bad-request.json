@@ -9,6 +9,7 @@
       "json": { "error": true, "reason": "Invalid language parameter" }
     }
   ],
+  "why_mock": "Injected HTTP 400 response exercises upstream error mapping that cannot be reliably produced by a live recording.",
   "expect": {
     "errorContains": "bad_request: Invalid language parameter"
   }

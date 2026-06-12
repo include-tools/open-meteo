@@ -12,6 +12,7 @@
       "json": { "error": true, "reason": "Minutely API request limit exceeded." }
     }
   ],
+  "why_mock": "Injected HTTP 429 rate-limit response cannot be reliably produced by a live recording.",
   "expect": {
     "errorContains": "rate_limited: Minutely API request limit exceeded."
   }

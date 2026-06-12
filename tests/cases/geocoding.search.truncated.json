@@ -2,20 +2,9 @@
   "name": "geocoding.search flags truncation when results fill count",
   "tool": "geocoding.search",
   "args": { "name": "Springfield", "count": 2, "countryCode": "US" },
-  "fixtures": [
-    {
-      "pattern": "geocoding-api.open-meteo.com/v1/search",
-      "json": {
-        "results": [
-          { "id": 4951788, "name": "Springfield", "latitude": 42.1, "longitude": -72.5, "admin1": "Massachusetts", "country": "United States", "country_code": "US" },
-          { "id": 4409896, "name": "Springfield", "latitude": 37.2, "longitude": -93.3, "admin1": "Missouri", "country": "United States", "country_code": "US" }
-        ],
-        "generationtime_ms": 0.4
-      }
-    }
-  ],
+  "cassette": "geocoding.search.truncated",
   "expect": {
-    "contains": ["\"truncated\":true", "\"results_returned\":2", "Massachusetts", "Missouri"],
+    "contains": ["\"truncated\":true", "\"results_returned\":2", "Missouri", "Illinois"],
     "calls": [
       { "method": "GET", "host": "geocoding-api.open-meteo.com", "path": "/v1/search" }
     ]

@@ -5,12 +5,7 @@
     "location": { "place": "Nowhereville" },
     "hourly": { "$set": ["wave_height"] }
   },
-  "fixtures": [
-    {
-      "pattern": "geocoding-api.open-meteo.com/v1/search",
-      "json": { "generationtime_ms": 0.1 }
-    }
-  ],
+  "cassette": "geocoding.search.nowhereville",
   "expect": {
     "errorContains": "location_not_found",
     "calls": [
