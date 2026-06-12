@@ -402,7 +402,7 @@ export function assertRange(blocks: RequestedBlocks, spanDays: number, locations
 // ---------------------------------------------------------------------------
 
 export function perLocationCallWeight(variables: number, spanDays: number): number {
-  const v = Math.max(1, variables / 10);
+  const v = Math.max(1, Math.ceil(variables / 10));
   const d = Math.max(1, spanDays / 14);
   return v * d;
 }
@@ -721,16 +721,16 @@ export function buildTimeWindow(q: Query, w: TimeWindow): number {
     q.set("end_hour", formatDateHour(w.end_hour));
     return Math.max(1, Math.ceil((w.end_hour.getTime() - w.start_hour.getTime()) / 86_400_000));
   }
+  if (w.forecast_hours !== undefined || w.past_hours !== undefined) {
+    if (w.forecast_hours !== undefined) q.set("forecast_hours", String(w.forecast_hours));
+    if (w.past_hours !== undefined) q.set("past_hours", String(w.past_hours));
+    return Math.max(1, ((w.forecast_hours ?? 0) + (w.past_hours ?? 0)) / 24);
+  }
   let days = 0;
   if (w.forecast_days !== undefined || w.past_days !== undefined) {
     if (w.forecast_days !== undefined) q.set("forecast_days", String(w.forecast_days));
     if (w.past_days !== undefined) q.set("past_days", String(w.past_days));
     days += (w.forecast_days ?? 0) + (w.past_days ?? 0);
-  }
-  if (w.forecast_hours !== undefined || w.past_hours !== undefined) {
-    if (w.forecast_hours !== undefined) q.set("forecast_hours", String(w.forecast_hours));
-    if (w.past_hours !== undefined) q.set("past_hours", String(w.past_hours));
-    days += ((w.forecast_hours ?? 0) + (w.past_hours ?? 0)) / 24;
   }
   return Math.max(1, days);
 }

@@ -45,29 +45,12 @@ function assertTimezone(value: string | undefined): void {
 
 /**
  * Current conditions and short-term forecast (current / hourly / daily),
- * including solar-radiation variables, for one location or a small batch of
- * points. Pass coordinates via `location.points` or a single `location.place`
- * (resolved with one geocoding lookup). Choose variables explicitly as Sets;
- * unknown names are rejected before any network call. Times are real Dates;
- * weather_code series carry human descriptions.
+ * including solar-radiation variables, for coordinates or one geocoded place.
+ * Choose variables explicitly as Sets; unknown names are rejected before any
+ * network call. Times are real Dates; weather_code series carry human
+ * descriptions. Hour-count windows take precedence over day counts when both
+ * are supplied.
  *
- * @param location Either `{ points: [{latitude, longitude, elevation?}, ...] }`
- *   (1..50) or `{ place: "Berlin", countryCode?: "DE" }`.
- * @param hourly Hourly variable names (incl. solar and pressure-level).
- * @param forecast_days Future days to return. Default 7, range 0..16.
- * @param past_days Recent past days to include. Default 0, range 0..92.
- * @param forecast_hours Future hours to return (>0; overrides the day range).
- * @param past_hours Past hours to include (>0).
- * @param start Start date of an explicit date range (overrides day counts).
- * @param end End date of an explicit date range.
- * @param start_hour Start of an explicit hourly range.
- * @param end_hour End of an explicit hourly range.
- * @param timezone IANA timezone name or "auto". Default "auto".
- * @param temperature_unit "celsius" (default) or "fahrenheit".
- * @param wind_speed_unit "kmh" (default), "ms", "mph", or "kn".
- * @param precipitation_unit "mm" (default) or "inch".
- * @param cell_selection "land" (default), "sea", or "nearest".
- * @param models Specific weather model(s); defaults to Best Match.
  * @effect readOnly
  */
 export default async function tool(

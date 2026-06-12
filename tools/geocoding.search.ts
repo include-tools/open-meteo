@@ -16,18 +16,11 @@ interface GeocodingSearchResult {
 }
 
 /**
- * Resolve a human place name into ranked candidate locations (the entry point
- * for every weather use case). Returns up to `count` matches with the metadata
- * needed to pick one and feed its coordinates into a weather tool. There is no
- * pagination: matches beyond `count` are unretrievable and flagged via
- * `actual_counts.truncated`.
+ * Resolve a human place name into ranked candidate locations with enough
+ * metadata to choose a match for downstream weather tools. There is no
+ * pagination: matches beyond the requested count are unretrievable and surfaced
+ * only through `actual_counts.truncated`.
  *
- * @param name Place name to search (required; trimmed). Fewer than 2 characters
- *   is not an error — upstream simply returns no results.
- * @param count Maximum candidates to return. Default 10, hard maximum 100.
- * @param language Result localization language. Default "en"; must be a
- *   non-empty string after trimming.
- * @param countryCode Optional ISO-3166-1 alpha-2 country filter (e.g. "DE").
  * @effect readOnly
  */
 export default async function tool(

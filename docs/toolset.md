@@ -712,7 +712,6 @@ Validation: `models` non-empty; `daily` non-empty and in the documented climate 
 `precipitation_sum`, `rain_sum`, `snowfall_sum`, cloud-cover mean, soil moisture 0–10 cm,
 pressure, shortwave radiation); `start ≤ end` within 1950..2050; units must be one of their
 declared enums; steps × locations ≤ 200 000.
-Supplying `hourly`/`current` → `invalid_input` (unsupported).
 
 **Outputs.**
 

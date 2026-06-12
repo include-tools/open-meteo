@@ -20,12 +20,10 @@ interface ElevationGetResult {
 }
 
 /**
- * Terrain elevation (Copernicus DEM 2021 GLO-90, 90 m) for up to 100 coordinate
- * pairs in one call — hiking profiles, terrain context, or correcting model
- * elevation on weather calls. Coordinate-only: it does not geocode place names.
+ * Terrain elevation (Copernicus DEM 2021 GLO-90, 90 m) for coordinate batches.
+ * Coordinate-only: it does not geocode place names, and any supplied point
+ * elevation is ignored because the upstream service returns terrain height.
  *
- * @param points 1..100 WGS84 coordinate pairs. The optional `elevation` field on
- *   each point is ignored here.
  * @effect readOnly
  * @idempotent
  */
