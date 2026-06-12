@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "episodes": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://geocoding-api.open-meteo.com/v1/search?name=Norderney&count=1&language=en&format=json",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Length": [
+            "395"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 16:38:22 GMT"
+          ],
+          "X-Encoding-Time": [
+            "0.0033736228942871094 ms"
+          ]
+        },
+        "body": {
+          "results": [
+            {
+              "id": 2862041,
+              "name": "Norderney",
+              "latitude": 53.70803,
+              "longitude": 7.15716,
+              "elevation": 4,
+              "feature_code": "PPLA4",
+              "country_code": "DE",
+              "admin1_id": 2862926,
+              "admin3_id": 3221059,
+              "admin4_id": 6557460,
+              "timezone": "Europe/Berlin",
+              "population": 5949,
+              "country_id": 2921044,
+              "country": "Germany",
+              "admin1": "Lower Saxony",
+              "admin3": "Landkreis Aurich",
+              "admin4": "Norderney"
+            }
+          ],
+          "generationtime_ms": 0.9801388
+        }
+      },
+      "recorded_at": "2026-06-12T16:38:22.000Z"
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://marine-api.open-meteo.com/v1/marine?current=wave_height&length_unit=metric&timezone=auto&cell_selection=sea&forecast_days=5&past_days=0&latitude=53.70803&longitude=7.15716&timeformat=iso8601",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 16:38:22 GMT"
+          ],
+          "Transfer-Encoding": [
+            "chunked"
+          ]
+        },
+        "body": {
+          "latitude": 53.708336,
+          "longitude": 7.1250153,
+          "generationtime_ms": 0.03886222839355469,
+          "utc_offset_seconds": 7200,
+          "timezone": "Europe/Berlin",
+          "timezone_abbreviation": "GMT+2",
+          "elevation": 5,
+          "current_units": {
+            "time": "iso8601",
+            "interval": "seconds",
+            "wave_height": "m"
+          },
+          "current": {
+            "time": "2026-06-12T18:30",
+            "interval": 900,
+            "wave_height": 1.12
+          }
+        }
+      },
+      "recorded_at": "2026-06-12T16:38:22.000Z"
+    }
+  ]
+}

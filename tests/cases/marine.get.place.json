@@ -1,0 +1,35 @@
+{
+  "name": "marine.get resolves a place first, then fetches marine conditions in order",
+  "tool": "marine.get",
+  "args": {
+    "location": {
+      "place": "Norderney"
+    },
+    "current": {
+      "$set": [
+        "wave_height"
+      ]
+    }
+  },
+  "cassette": "marine.get.place",
+  "expect": {
+    "contains": [
+      "\"source\":\"geocoded\"",
+      "\"name\":\"Norderney\"",
+      "\"status\":\"success\"",
+      "wave_height"
+    ],
+    "calls": [
+      {
+        "method": "GET",
+        "host": "geocoding-api.open-meteo.com",
+        "path": "/v1/search"
+      },
+      {
+        "method": "GET",
+        "host": "marine-api.open-meteo.com",
+        "path": "/v1/marine"
+      }
+    ]
+  }
+}

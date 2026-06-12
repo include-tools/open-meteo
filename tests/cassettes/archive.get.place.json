@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "episodes": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://geocoding-api.open-meteo.com/v1/search?name=Berlin&count=1&language=en&format=json",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Length": [
+            "423"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 16:38:33 GMT"
+          ],
+          "X-Encoding-Time": [
+            "0.002086162567138672 ms"
+          ]
+        },
+        "body": {
+          "results": [
+            {
+              "id": 2950159,
+              "name": "Berlin",
+              "latitude": 52.52437,
+              "longitude": 13.41053,
+              "elevation": 74,
+              "feature_code": "PPLC",
+              "country_code": "DE",
+              "admin1_id": 2950157,
+              "admin3_id": 6547383,
+              "admin4_id": 6547539,
+              "timezone": "Europe/Berlin",
+              "population": 3426354,
+              "postcodes": [
+                "10967",
+                "13347"
+              ],
+              "country_id": 2921044,
+              "country": "Germany",
+              "admin1": "State of Berlin",
+              "admin3": "Berlin, Stadt",
+              "admin4": "Berlin"
+            }
+          ],
+          "generationtime_ms": 0.4876852
+        }
+      },
+      "recorded_at": "2026-06-12T16:38:33.000Z"
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive-api.open-meteo.com/v1/archive?daily=temperature_2m_max&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&cell_selection=land&start_date=2023-01-01&end_date=2023-01-03&latitude=52.52437&longitude=13.41053&timeformat=iso8601",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 16:38:23 GMT"
+          ],
+          "Transfer-Encoding": [
+            "chunked"
+          ]
+        },
+        "body": {
+          "latitude": 52.54833,
+          "longitude": 13.407822,
+          "generationtime_ms": 1.6570091247558594,
+          "utc_offset_seconds": 7200,
+          "timezone": "Europe/Berlin",
+          "timezone_abbreviation": "GMT+2",
+          "elevation": 46,
+          "daily_units": {
+            "time": "iso8601",
+            "temperature_2m_max": "\u00b0C"
+          },
+          "daily": {
+            "time": [
+              "2023-01-01",
+              "2023-01-02",
+              "2023-01-03"
+            ],
+            "temperature_2m_max": [
+              15.8,
+              14.4,
+              8.6
+            ]
+          }
+        }
+      },
+      "recorded_at": "2026-06-12T16:38:23.000Z"
+    }
+  ]
+}

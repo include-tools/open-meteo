@@ -1,0 +1,42 @@
+{
+  "name": "archive.get resolves a place first, then fetches the archive in order",
+  "tool": "archive.get",
+  "args": {
+    "location": {
+      "place": "Berlin"
+    },
+    "start": {
+      "$date": "2023-01-01T00:00:00Z"
+    },
+    "end": {
+      "$date": "2023-01-03T00:00:00Z"
+    },
+    "daily": {
+      "$set": [
+        "temperature_2m_max"
+      ]
+    }
+  },
+  "cassette": "archive.get.place",
+  "expect": {
+    "contains": [
+      "\"source\":\"geocoded\"",
+      "\"name\":\"Berlin\"",
+      "\"status\":\"success\"",
+      "temperature_2m_max",
+      "\"locations_returned\":1"
+    ],
+    "calls": [
+      {
+        "method": "GET",
+        "host": "geocoding-api.open-meteo.com",
+        "path": "/v1/search"
+      },
+      {
+        "method": "GET",
+        "host": "archive-api.open-meteo.com",
+        "path": "/v1/archive"
+      }
+    ]
+  }
+}
