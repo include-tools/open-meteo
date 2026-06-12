@@ -1,5 +1,6 @@
 import {
   Query,
+  assertEnum,
   assertRange,
   assertVariableBudget,
   buildTimeWindow,
@@ -20,13 +21,6 @@ import { CLIMATE_DAILY_VARS, CLIMATE_MODELS } from "../lib/vocab.ts";
 
 const CLIMATE_EARLIEST = Date.parse("1950-01-01T00:00:00Z");
 const CLIMATE_LATEST = Date.parse("2050-01-01T00:00:00Z");
-
-function assertEnum(value: string | undefined, allowed: readonly string[], field: string): void {
-  if (value === undefined) return;
-  if (!allowed.includes(value)) {
-    throw omError("invalid_input", `${field} must be one of ${allowed.join(", ")}, got ${value}`);
-  }
-}
 
 /**
  * Downscaled CMIP6 daily climate projections (1950–2050) from named climate

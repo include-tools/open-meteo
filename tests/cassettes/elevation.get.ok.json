@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "episodes": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/elevation?latitude=52.52%2C48&longitude=13.41%2C11",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Encoding": [
+            "deflate"
+          ],
+          "Content-Length": [
+            "35"
+          ],
+          "Content-Type": [
+            "application/json"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 15:37:28 GMT"
+          ]
+        },
+        "body": {
+          "elevation": [
+            38,
+            651
+          ]
+        }
+      },
+      "recorded_at": "2026-06-12T15:37:28.579Z"
+    }
+  ]
+}

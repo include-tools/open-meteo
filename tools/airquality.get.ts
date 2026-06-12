@@ -1,7 +1,9 @@
 import {
   Query,
   assertAtLeastOneBlock,
+  assertDateRange,
   assertDayCount,
+  assertEnum,
   assertPositiveInt,
   assertRange,
   assertVariableBudget,
@@ -22,22 +24,6 @@ import {
 } from "../lib/openmeteo.ts";
 import { AIR_QUALITY_VARS } from "../lib/vocab.ts";
 
-function assertDateRange(start: Date | undefined, end: Date | undefined, startField: string, endField: string): void {
-  if (start === undefined && end === undefined) return;
-  if (start === undefined || end === undefined) {
-    throw omError("invalid_input", `${startField} and ${endField} must be supplied together`);
-  }
-  if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
-    throw omError("invalid_input", `${startField} must be a valid Date`);
-  }
-  if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
-    throw omError("invalid_input", `${endField} must be a valid Date`);
-  }
-  if (start.getTime() > end.getTime()) {
-    throw omError("invalid_input", `${startField} must be on or before ${endField}`);
-  }
-}
-
 /**
  * Air pollution, pollen, and AQI (current + hourly) — "is it safe to run outside
  * today?". Pollutant concentrations, pollen (Europe only; null series
@@ -47,7 +33,6 @@ function assertDateRange(start: Date | undefined, end: Date | undefined, startFi
  * @param location `{ points: [...] }` (1..50) or `{ place, countryCode? }`.
  * @param current Current air-quality variable names (at least one of
  *   current/hourly required).
- * @param hourly Hourly air-quality variable names.
  * @param domains "auto" (default), "cams_europe", or "cams_global".
  * @param forecast_days Future days. Default 5, range 0..7.
  * @param past_days Past days. Default 0, range 0..92.
@@ -89,6 +74,8 @@ export default async function tool(
   if (start !== undefined && start_hour !== undefined) {
     throw omError("invalid_input", "use either start/end or start_hour/end_hour, not both");
   }
+  assertEnum(domains, ["auto", "cams_europe", "cams_global"], "domains");
+  assertEnum(cell_selection, ["nearest", "land", "sea"], "cell_selection");
 
   const variableCount = distinctVariableCount(current, hourly);
   assertVariableBudget(variableCount);

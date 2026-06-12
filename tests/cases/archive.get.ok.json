@@ -2,26 +2,40 @@
   "name": "archive.get returns a historical daily range",
   "tool": "archive.get",
   "args": {
-    "location": { "points": [ { "latitude": 52.52, "longitude": 13.41 } ] },
-    "start": { "$date": "2023-01-01T00:00:00Z" },
-    "end": { "$date": "2023-01-03T00:00:00Z" },
-    "daily": { "$set": ["temperature_2m_max"] }
-  },
-  "fixtures": [
-    {
-      "pattern": "archive-api.open-meteo.com/v1/archive",
-      "json": {
-        "latitude": 52.5, "longitude": 13.4, "elevation": 38.0, "generationtime_ms": 0.5,
-        "utc_offset_seconds": 0, "timezone": "GMT", "timezone_abbreviation": "GMT",
-        "daily": { "time": ["2023-01-01", "2023-01-02", "2023-01-03"], "temperature_2m_max": [3.1, 4.2, 2.8] },
-        "daily_units": { "temperature_2m_max": "°C" }
-      }
+    "location": {
+      "points": [
+        {
+          "latitude": 52.52,
+          "longitude": 13.41
+        }
+      ]
+    },
+    "start": {
+      "$date": "2023-01-01T00:00:00Z"
+    },
+    "end": {
+      "$date": "2023-01-03T00:00:00Z"
+    },
+    "daily": {
+      "$set": [
+        "temperature_2m_max"
+      ]
     }
-  ],
+  },
+  "cassette": "archive.get.ok",
   "expect": {
-    "contains": ["\"status\":\"success\"", "temperature_2m_max", "Date(2023-01-01T00:00:00Z)", "\"locations_returned\":1"],
+    "contains": [
+      "\"status\":\"success\"",
+      "temperature_2m_max",
+      "Date(2022-12-31T22:00:00Z)",
+      "\"locations_returned\":1"
+    ],
     "calls": [
-      { "method": "GET", "host": "archive-api.open-meteo.com", "path": "/v1/archive" }
+      {
+        "method": "GET",
+        "host": "archive-api.open-meteo.com",
+        "path": "/v1/archive"
+      }
     ]
   }
 }

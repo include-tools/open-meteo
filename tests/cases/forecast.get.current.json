@@ -2,29 +2,38 @@
   "name": "forecast.get returns current conditions for coordinates with weather_code descriptions",
   "tool": "forecast.get",
   "args": {
-    "location": { "points": [ { "latitude": 52.52, "longitude": 13.41 } ] },
-    "current": { "$set": ["temperature_2m", "weather_code"] }
-  },
-  "fixtures": [
-    {
-      "pattern": "api.open-meteo.com/v1/forecast",
-      "json": {
-        "latitude": 52.52,
-        "longitude": 13.41,
-        "elevation": 38.0,
-        "generationtime_ms": 0.12,
-        "utc_offset_seconds": 0,
-        "timezone": "GMT",
-        "timezone_abbreviation": "GMT",
-        "current": { "time": "2026-06-11T12:00", "interval": 900, "temperature_2m": 18.5, "weather_code": 3 },
-        "current_units": { "temperature_2m": "°C", "weather_code": "wmo code" }
-      }
+    "location": {
+      "points": [
+        {
+          "latitude": 52.52,
+          "longitude": 13.41
+        }
+      ]
+    },
+    "current": {
+      "$set": [
+        "temperature_2m",
+        "weather_code"
+      ]
     }
-  ],
+  },
+  "cassette": "forecast.get.current",
   "expect": {
-    "contains": ["\"status\":\"success\"", "\"source\":\"coordinates\"", "temperature_2m", "weather_code", "Overcast", "\"locations_returned\":1", "\"estimated_api_calls\":1"],
+    "contains": [
+      "\"status\":\"success\"",
+      "\"source\":\"coordinates\"",
+      "temperature_2m",
+      "weather_code",
+      "Overcast",
+      "\"locations_returned\":1",
+      "\"estimated_api_calls\":1"
+    ],
     "calls": [
-      { "method": "GET", "host": "api.open-meteo.com", "path": "/v1/forecast" }
+      {
+        "method": "GET",
+        "host": "api.open-meteo.com",
+        "path": "/v1/forecast"
+      }
     ]
   }
 }

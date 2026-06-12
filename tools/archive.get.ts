@@ -32,7 +32,6 @@ const ARCHIVE_EARLIEST = Date.parse("1940-01-01T00:00:00Z");
  * @param start Start date of the range (required; >= 1940-01-01).
  * @param end End date of the range (required; >= start).
  * @param hourly Hourly variable names (at least one of hourly/daily required).
- * @param daily Daily variable names.
  * @param timezone IANA timezone name or "auto". Default "auto".
  * @param temperature_unit "celsius" (default) or "fahrenheit".
  * @param wind_speed_unit "kmh" (default), "ms", "mph", or "kn".

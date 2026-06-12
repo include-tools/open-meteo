@@ -1,6 +1,7 @@
 import {
   Query,
   assertDayCount,
+  assertEnum,
   assertRange,
   assertVariableBudget,
   buildTimeWindow,
@@ -89,6 +90,7 @@ export default async function tool(
   assertDayCount(forecast_days, 0, 210, "forecast_days");
   assertDayCount(past_days, 0, 92, "past_days");
   assertFloodDateRange(start, end);
+  assertEnum(cell_selection, ["land", "sea", "nearest"], "cell_selection");
 
   const variableCount = daily.size;
   assertVariableBudget(variableCount);

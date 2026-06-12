@@ -163,8 +163,8 @@ WeatherLocationResult = {
 
 ### RequestedLimits / ActualCounts (output accounting)
 
-Every data tool and every bounded tool returns both objects, in success **and** partial
-outputs. Field meanings are defined per tool; the common weather shape is:
+Every successful bounded response that exposes accounting returns both objects. Field meanings
+are defined per tool; the common weather shape is:
 
 ```
 RequestedLimits = {
@@ -202,8 +202,8 @@ daily-only tools return `forecast_hours: null` and `start_hour: null`; non-fan-o
 `member_series_returned: 0`.
 Failed-/omitted-item accounting: a single Open-Meteo data request is atomic per call — it
 either returns all requested points/steps or fails as a whole — so there is no per-point
-partial success; `locations_returned < locations` cannot occur on a `success` result and only
-appears on a `partial` result (defined under error policy) where the whole call failed.
+partial success; `locations_returned < locations` cannot occur on a `success` result. Failed
+requests throw one of the documented error codes instead of returning a partial output.
 
 ## Authentication
 
@@ -282,10 +282,9 @@ the message). Mapping:
 | `rate_limited` | Upstream HTTP **429** `{ "error": true, "reason": "…" }` (e.g. "Minutely API request limit exceeded.") | No `Retry-After` is documented; guidance is to slow down. |
 | `upstream_unavailable` | HTTP 5xx, network failure, or timeout | Free tier has no uptime guarantee; transient. Safe to retry (all reads). |
 
-A `partial` result shape (only ever produced if a tool's internal multi-step sequence — the
-`place` lookup then the data call — partially completes in a future variant) carries the same
-`requested_limits`/`actual_counts` with `locations_returned = 0`; in the current design these
-sequences fail atomically and throw instead, so `success` is the only non-throwing outcome.
+There is no non-throwing partial weather result in this package. If a `place` lookup succeeds
+but the data call fails, the tool throws the mapped upstream error; if the `place` lookup finds
+no match, it throws `location_not_found` and makes no data call.
 
 ### Effects summary
 
@@ -423,8 +422,9 @@ HTTP 400 → `bad_request` with `reason`. 429 → `rate_limited`. 5xx/timeout �
 `@idempotent` — the gazetteer/relevance ranking can change between calls.
 
 **Fixture / host-call grounding.**
-- *Success:* fixture `Berlin` → assert exactly 1 call, `GET`, host `geocoding-api.open-meteo.com`,
-  path `/v1/search`, query has `name=Berlin&count=10&format=json`, **no** `apikey`, host not
+- *Success:* fixture `Berlin`, `countryCode="DE"` → assert exactly 1 call, `GET`, host
+  `geocoding-api.open-meteo.com`, path `/v1/search`, query has
+  `name=Berlin&count=10&format=json&countryCode=DE`, **no** `apikey`, host not
   `customer-`-prefixed; assert `results[0].name="Berlin"`, `latitude≈52.52`, `truncated=false`.
 - *Truncation:* fixture returning exactly `count` records → `truncated=true`.
 - *Empty:* `name="x"` → `results_returned=0`, still exactly 1 call.
@@ -782,7 +782,8 @@ default and, when supplied, must be positive integers and override the day range
 `start <= end`, and are formatted to `start_date`/`end_date`; `start_hour?: Date`/
 `end_hour?: Date` have no default, must be supplied together as valid Dates with
 `start_hour <= end_hour`, and are formatted to `start_hour`/`end_hour`; date and hour ranges
-are mutually exclusive; `timezone?` default `auto`; `cell_selection?` default `nearest`.
+are mutually exclusive; `timezone?` default `auto`; `cell_selection?: "nearest" | "land" |
+"sea"` default `nearest`; invalid `domains` or `cell_selection` enum values → `invalid_input`.
 Vocabulary: `pm10`, `pm2_5`, `carbon_monoxide`, `nitrogen_dioxide`,
 `sulphur_dioxide`, `ozone`, `carbon_dioxide`, `ammonia`, `methane`, `dust`,
 `aerosol_optical_depth`, `uv_index`, `uv_index_clear_sky`; pollen (Europe): `alder_pollen`,
@@ -860,8 +861,9 @@ default 0 when no explicit window is supplied, integer 0..92; `forecast_hours?` 
 and are mutually exclusive with `start_hour`/`end_hour`; `start_hour?: Date`/
 `end_hour?: Date` have no default, must be valid `Date`s supplied together with
 `start_hour <= end_hour`, and are mutually exclusive with `start`/`end`;
-`length_unit?: "metric" | "imperial"` (default `metric`); `timezone?` default `auto`; `cell_selection?`
-default `sea` (also `land`/`nearest`). Vocabulary —
+`length_unit?: "metric" | "imperial"` (default `metric`); `timezone?` default `auto`;
+`cell_selection?: "sea" | "land" | "nearest"` default `sea`. Invalid `length_unit` or
+`cell_selection` enum values → `invalid_input`. Vocabulary —
 *current* accepts the same names as *hourly* for the current instant. *Hourly:* `wave_height`,
 `wind_wave_height`, `swell_wave_height`, `secondary_swell_wave_height`,
 `tertiary_swell_wave_height`, `wave_direction`, `wind_wave_direction`, `swell_wave_direction`
@@ -947,7 +949,8 @@ cell_selection?: "land" | "sea" | "nearest"   // default "nearest"
 
 Vocabulary: `river_discharge` and the forecast-only ensemble statistics `river_discharge_mean`,
 `_median`, `_max`, `_min`, `_p25`, `_p75` (these are unavailable for consolidated historical
-data). Unknown names → `invalid_input`; `forecast_days`>210 → `invalid_input`. `start` and
+data). Unknown names or an invalid `cell_selection` → `invalid_input`; `forecast_days`>210 →
+`invalid_input`. `start` and
 `end` have no default, must be supplied together as valid `Date`s, must be ordered
 `start <= end`, and override `forecast_days`/`past_days` when used.
 

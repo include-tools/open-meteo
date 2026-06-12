@@ -3,20 +3,31 @@
   "tool": "elevation.get",
   "args": {
     "points": [
-      { "latitude": 52.52, "longitude": 13.41 },
-      { "latitude": 48.0, "longitude": 11.0 }
+      {
+        "latitude": 52.52,
+        "longitude": 13.41
+      },
+      {
+        "latitude": 48,
+        "longitude": 11
+      }
     ]
   },
-  "fixtures": [
-    {
-      "pattern": "api.open-meteo.com/v1/elevation",
-      "json": { "elevation": [38.0, 519.0] }
-    }
-  ],
+  "cassette": "elevation.get.ok",
   "expect": {
-    "contains": ["\"points_returned\":2", "\"elevations_returned\":2", "\"elevation\":38", "\"elevation\":519", "\"max_points\":100"],
+    "contains": [
+      "\"points_returned\":2",
+      "\"elevations_returned\":2",
+      "\"elevation\":38",
+      "\"elevation\":651",
+      "\"max_points\":100"
+    ],
     "calls": [
-      { "method": "GET", "host": "api.open-meteo.com", "path": "/v1/elevation" }
+      {
+        "method": "GET",
+        "host": "api.open-meteo.com",
+        "path": "/v1/elevation"
+      }
     ]
   }
 }

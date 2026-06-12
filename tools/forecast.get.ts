@@ -1,7 +1,9 @@
 import {
   Query,
   assertAtLeastOneBlock,
+  assertDateRange,
   assertDayCount,
+  assertEnum,
   assertPositiveInt,
   assertRange,
   assertVariableBudget,
@@ -21,29 +23,6 @@ import {
   type WeatherResult,
 } from "../lib/openmeteo.ts";
 import { FORECAST_CURRENT_VARS, FORECAST_DAILY_VARS, FORECAST_HOURLY_VARS } from "../lib/vocab.ts";
-
-function assertDateRange(start: Date | undefined, end: Date | undefined, startField: string, endField: string): void {
-  if (start === undefined && end === undefined) return;
-  if (start === undefined || end === undefined) {
-    throw omError("invalid_input", `${startField} and ${endField} must be supplied together`);
-  }
-  if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
-    throw omError("invalid_input", `${startField} must be a valid Date`);
-  }
-  if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
-    throw omError("invalid_input", `${endField} must be a valid Date`);
-  }
-  if (start.getTime() > end.getTime()) {
-    throw omError("invalid_input", `${startField} must be on or before ${endField}`);
-  }
-}
-
-function assertEnum(value: string | undefined, allowed: readonly string[], field: string): void {
-  if (value === undefined) return;
-  if (!allowed.includes(value)) {
-    throw omError("invalid_input", `${field} must be one of ${allowed.join(", ")}, got ${value}`);
-  }
-}
 
 function assertOptionalStringSet(value: Set<string> | undefined, field: string): void {
   if (value === undefined) return;
@@ -74,9 +53,7 @@ function assertTimezone(value: string | undefined): void {
  *
  * @param location Either `{ points: [{latitude, longitude, elevation?}, ...] }`
  *   (1..50) or `{ place: "Berlin", countryCode?: "DE" }`.
- * @param current Current-condition variable names.
  * @param hourly Hourly variable names (incl. solar and pressure-level).
- * @param daily Daily variable names (set `timezone` when using these).
  * @param forecast_days Future days to return. Default 7, range 0..16.
  * @param past_days Recent past days to include. Default 0, range 0..92.
  * @param forecast_hours Future hours to return (>0; overrides the day range).

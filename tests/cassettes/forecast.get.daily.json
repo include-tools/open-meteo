@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "episodes": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/forecast?daily=weather_code%2Ctemperature_2m_max%2Csunrise&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&cell_selection=land&forecast_days=3&latitude=52.52&longitude=13.41&timeformat=iso8601",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Encoding": [
+            "deflate"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 15:37:27 GMT"
+          ],
+          "Transfer-Encoding": [
+            "chunked"
+          ]
+        },
+        "body": {
+          "latitude": 52.52,
+          "longitude": 13.419998,
+          "generationtime_ms": 0.052094459533691406,
+          "utc_offset_seconds": 7200,
+          "timezone": "Europe/Berlin",
+          "timezone_abbreviation": "GMT+2",
+          "elevation": 38,
+          "daily_units": {
+            "time": "iso8601",
+            "weather_code": "wmo code",
+            "temperature_2m_max": "°C",
+            "sunrise": "iso8601"
+          },
+          "daily": {
+            "time": [
+              "2026-06-12",
+              "2026-06-13",
+              "2026-06-14"
+            ],
+            "weather_code": [
+              80,
+              80,
+              80
+            ],
+            "temperature_2m_max": [
+              18,
+              20.4,
+              17.1
+            ],
+            "sunrise": [
+              "2026-06-12T04:43",
+              "2026-06-13T04:42",
+              "2026-06-14T04:42"
+            ]
+          }
+        }
+      },
+      "recorded_at": "2026-06-12T15:37:27.515Z"
+    }
+  ]
+}

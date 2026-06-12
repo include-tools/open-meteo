@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "episodes": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi%2Cpm2_5&domains=auto&timezone=auto&cell_selection=nearest&forecast_days=5&past_days=0&latitude=52.52&longitude=13.41&timeformat=iso8601",
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Accept-Language": [
+            "*"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Connection": [
+            "keep-alive"
+          ],
+          "Content-Encoding": [
+            "deflate"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Date": [
+            "Fri, 12 Jun 2026 15:37:28 GMT"
+          ],
+          "Transfer-Encoding": [
+            "chunked"
+          ]
+        },
+        "body": {
+          "latitude": 52.5,
+          "longitude": 13.400002,
+          "generationtime_ms": 0.17130374908447266,
+          "utc_offset_seconds": 7200,
+          "timezone": "Europe/Berlin",
+          "timezone_abbreviation": "GMT+2",
+          "elevation": 38,
+          "current_units": {
+            "time": "iso8601",
+            "interval": "seconds",
+            "us_aqi": "USAQI",
+            "pm2_5": "μg/m³"
+          },
+          "current": {
+            "time": "2026-06-12T17:00",
+            "interval": 3600,
+            "us_aqi": 32,
+            "pm2_5": 3.7
+          }
+        }
+      },
+      "recorded_at": "2026-06-12T15:37:28.025Z"
+    }
+  ]
+}

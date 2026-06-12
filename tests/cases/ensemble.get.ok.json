@@ -2,29 +2,40 @@
   "name": "ensemble.get preserves per-member suffixed series",
   "tool": "ensemble.get",
   "args": {
-    "location": { "points": [ { "latitude": 52.52, "longitude": 13.41 } ] },
-    "models": { "$set": ["icon_seamless_eps"] },
-    "hourly": { "$set": ["temperature_2m"] }
-  },
-  "fixtures": [
-    {
-      "pattern": "ensemble-api.open-meteo.com/v1/ensemble",
-      "json": {
-        "latitude": 52.5, "longitude": 13.4, "generationtime_ms": 0.5,
-        "utc_offset_seconds": 0, "timezone": "GMT", "timezone_abbreviation": "GMT",
-        "hourly": {
-          "time": ["2026-06-11T00:00", "2026-06-11T01:00"],
-          "temperature_2m_member01": [18.0, 18.2],
-          "temperature_2m_member02": [18.1, 18.3]
-        },
-        "hourly_units": { "temperature_2m_member01": "°C", "temperature_2m_member02": "°C" }
-      }
+    "location": {
+      "points": [
+        {
+          "latitude": 52.52,
+          "longitude": 13.41
+        }
+      ]
+    },
+    "models": {
+      "$set": [
+        "icon_seamless_eps"
+      ]
+    },
+    "hourly": {
+      "$set": [
+        "temperature_2m"
+      ]
     }
-  ],
+  },
+  "cassette": "ensemble.get.ok",
   "expect": {
-    "contains": ["\"status\":\"success\"", "temperature_2m_member01", "temperature_2m_member02", "\"variables_returned\":2"],
+    "contains": [
+      "\"status\":\"success\"",
+      "temperature_2m_member01",
+      "temperature_2m_member02",
+      "\"variables_returned\":31",
+      "\"member_series_returned\":30"
+    ],
     "calls": [
-      { "method": "GET", "host": "ensemble-api.open-meteo.com", "path": "/v1/ensemble" }
+      {
+        "method": "GET",
+        "host": "ensemble-api.open-meteo.com",
+        "path": "/v1/ensemble"
+      }
     ]
   }
 }

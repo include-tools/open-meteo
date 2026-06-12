@@ -343,6 +343,34 @@ export function assertPositiveInt(value: number | undefined, field: string): voi
   }
 }
 
+export function assertEnum(value: string | undefined, allowed: readonly string[], field: string): void {
+  if (value === undefined) return;
+  if (!allowed.includes(value)) {
+    throw omError("invalid_input", `${field} must be one of ${allowed.join(", ")}, got ${value}`);
+  }
+}
+
+export function assertDateRange(
+  start: Date | undefined,
+  end: Date | undefined,
+  startField: string,
+  endField: string,
+): void {
+  if (start === undefined && end === undefined) return;
+  if (start === undefined || end === undefined) {
+    throw omError("invalid_input", `${startField} and ${endField} must be supplied together`);
+  }
+  if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
+    throw omError("invalid_input", `${startField} must be a valid Date`);
+  }
+  if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
+    throw omError("invalid_input", `${endField} must be a valid Date`);
+  }
+  if (start.getTime() > end.getTime()) {
+    throw omError("invalid_input", `${startField} must be on or before ${endField}`);
+  }
+}
+
 export interface RequestedBlocks {
   current: boolean;
   hourly: boolean;

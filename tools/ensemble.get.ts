@@ -2,6 +2,7 @@ import {
   Query,
   assertAtLeastOneBlock,
   assertDayCount,
+  assertEnum,
   assertRange,
   assertVariableBudget,
   buildTimeWindow,
@@ -21,13 +22,6 @@ import {
 } from "../lib/openmeteo.ts";
 import { ENSEMBLE_MODELS, FORECAST_DAILY_VARS, FORECAST_HOURLY_VARS } from "../lib/vocab.ts";
 
-function assertEnum(value: string | undefined, allowed: readonly string[], field: string): void {
-  if (value === undefined) return;
-  if (!allowed.includes(value)) {
-    throw omError("invalid_input", `${field} must be one of ${allowed.join(", ")}, got ${value}`);
-  }
-}
-
 /**
  * Probabilistic per-member ensemble forecasts to report spread/confidence.
  * Requires one or more ensemble models. Each member is returned as a separate
@@ -39,7 +33,6 @@ function assertEnum(value: string | undefined, allowed: readonly string[], field
  * @param models Required set of ensemble models (e.g. icon_seamless_eps,
  *   gfs_seamless, ecmwf_ifs04, ...).
  * @param hourly Hourly variable names (at least one of hourly/daily required).
- * @param daily Daily variable names.
  * @param forecast_days Future days. Default 7, range 0..35.
  * @param past_days Past days. Default 0, range 0..92.
  * @param temperature_unit "celsius" (default) or "fahrenheit".
@@ -77,9 +70,7 @@ export default async function tool(
   assertEnum(temperature_unit, ["celsius", "fahrenheit"], "temperature_unit");
   assertEnum(wind_speed_unit, ["kmh", "ms", "mph", "kn"], "wind_speed_unit");
   assertEnum(precipitation_unit, ["mm", "inch"], "precipitation_unit");
-  if (cell_selection !== undefined && !["land", "sea", "nearest"].includes(cell_selection)) {
-    throw omError("invalid_input", `cell_selection must be one of land, sea, nearest, got ${cell_selection}`);
-  }
+  assertEnum(cell_selection, ["land", "sea", "nearest"], "cell_selection");
 
   const variableCount = distinctVariableCount(hourly, daily);
   assertVariableBudget(variableCount);

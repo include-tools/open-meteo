@@ -2,25 +2,35 @@
   "name": "flood.get returns ensemble percentile discharge series",
   "tool": "flood.get",
   "args": {
-    "location": { "points": [ { "latitude": 48.0, "longitude": 11.0 } ] },
-    "daily": { "$set": ["river_discharge_p25", "river_discharge_p75"] },
+    "location": {
+      "points": [
+        {
+          "latitude": 48,
+          "longitude": 11
+        }
+      ]
+    },
+    "daily": {
+      "$set": [
+        "river_discharge_p25",
+        "river_discharge_p75"
+      ]
+    },
     "ensemble": true
   },
-  "fixtures": [
-    {
-      "pattern": "flood-api.open-meteo.com/v1/flood",
-      "json": {
-        "latitude": 48.0, "longitude": 11.0, "generationtime_ms": 0.1,
-        "utc_offset_seconds": 0, "timezone": "GMT", "timezone_abbreviation": "GMT",
-        "daily": { "time": ["2026-06-11"], "river_discharge_p25": [110.0], "river_discharge_p75": [150.0] },
-        "daily_units": { "river_discharge_p25": "m³/s", "river_discharge_p75": "m³/s" }
-      }
-    }
-  ],
+  "cassette": "flood.get.ensemble",
   "expect": {
-    "contains": ["river_discharge_p25", "river_discharge_p75", "\"variables_returned\":2"],
+    "contains": [
+      "river_discharge_p25",
+      "river_discharge_p75",
+      "\"variables_returned\":2"
+    ],
     "calls": [
-      { "method": "GET", "host": "flood-api.open-meteo.com", "path": "/v1/flood" }
+      {
+        "method": "GET",
+        "host": "flood-api.open-meteo.com",
+        "path": "/v1/flood"
+      }
     ]
   }
 }

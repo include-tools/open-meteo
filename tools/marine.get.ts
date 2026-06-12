@@ -1,7 +1,9 @@
 import {
   Query,
   assertAtLeastOneBlock,
+  assertDateRange,
   assertDayCount,
+  assertEnum,
   assertPositiveInt,
   assertRange,
   assertVariableBudget,
@@ -22,22 +24,6 @@ import {
 } from "../lib/openmeteo.ts";
 import { MARINE_CURRENT_VARS, MARINE_DAILY_VARS, MARINE_HOURLY_VARS } from "../lib/vocab.ts";
 
-function assertDateRange(start: Date | undefined, end: Date | undefined, startField: string, endField: string): void {
-  if (start === undefined && end === undefined) return;
-  if (start === undefined || end === undefined) {
-    throw omError("invalid_input", `${startField} and ${endField} must be supplied together`);
-  }
-  if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
-    throw omError("invalid_input", `${startField} must be a valid Date`);
-  }
-  if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
-    throw omError("invalid_input", `${endField} must be a valid Date`);
-  }
-  if (start.getTime() > end.getTime()) {
-    throw omError("invalid_input", `${startField} must be on or before ${endField}`);
-  }
-}
-
 /**
  * Wave, swell, and ocean-current conditions for boating, surfing, or coastal
  * planning. Defaults to sea cells; wave heights are governed by `length_unit`
@@ -46,8 +32,6 @@ function assertDateRange(start: Date | undefined, end: Date | undefined, startFi
  * @param location `{ points: [...] }` (1..50) or `{ place, countryCode? }`.
  * @param current Current marine variable names (at least one of
  *   current/hourly/daily required).
- * @param hourly Hourly marine variable names.
- * @param daily Daily marine variable names.
  * @param forecast_days Future days. Default 5, range 0..8.
  * @param past_days Past days. Default 0, range 0..92.
  * @param forecast_hours Future hours. No default; must be >0 when supplied.
@@ -91,6 +75,8 @@ export default async function tool(
   if (start !== undefined && start_hour !== undefined) {
     throw omError("invalid_input", "use either start/end or start_hour/end_hour, not both");
   }
+  assertEnum(length_unit, ["metric", "imperial"], "length_unit");
+  assertEnum(cell_selection, ["land", "sea", "nearest"], "cell_selection");
 
   const variableCount = distinctVariableCount(current, hourly, daily);
   assertVariableBudget(variableCount);
