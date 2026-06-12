@@ -24,6 +24,7 @@ export const MAX_POINTS = 50;
 export const MAX_TIME_STEPS = 200_000;
 export const MAX_VARIABLES = 60;
 export const GEOCODING_COUNT_MAX = 100;
+export const GEOCODE_POSTCODES_MAX = 100;
 export const ELEVATION_POINTS_MAX = 100;
 
 // ---------------------------------------------------------------------------
@@ -442,7 +443,7 @@ export function normalizeGeocodeRecord(raw: any): GeocodeRecord {
     timezone: asString(raw?.timezone),
     population: asNumber(raw?.population),
     postcodes: Array.isArray(raw?.postcodes)
-      ? raw.postcodes.filter((p: any): p is string => typeof p === "string")
+      ? raw.postcodes.filter((p: any): p is string => typeof p === "string").slice(0, GEOCODE_POSTCODES_MAX)
       : [],
   };
 }

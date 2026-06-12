@@ -24,9 +24,9 @@ const CLIMATE_LATEST = Date.parse("2050-01-01T00:00:00Z");
 /**
  * Downscaled CMIP6 daily climate projections (1950–2050) from named climate
  * models — for long-horizon questions like "how much hotter by 2050". Daily
- * only. When multiple models are requested, the upstream returns per-model
- * suffixed series (e.g. temperature_2m_max_MRI_AGCM3_2_S), preserved as distinct
- * keys in the daily series.
+ * only. Response series are preserved exactly under the field names returned by
+ * upstream; the documented Climate API contract names `models` as a request
+ * parameter but does not specify a per-model output-key suffix contract.
  *
  * @param location `{ points: [...] }` (1..50) or `{ place, countryCode? }`.
  * @param start Start date (required; within 1950-01-01..2050-01-01).

@@ -123,13 +123,16 @@ arrays into typed, unit-tagged series. Present only for the granularities reques
 ```
 TimeSeries = {
   time: Date[]                       // parsed from the iso8601 array; ordered ascending; length = N steps
-  values: Map<string, (number|null)[]>   // variable name -> series; each array length === time.length
+  values: Map<string, (number|Date|null)[]> // variable name -> series; each array length === time.length
   units: Map<string, string>         // variable name -> unit string from <block>_units
   descriptions: Map<string, string[]> | null  // present only when "weather_code" requested
 }
 ```
 
 - `values` iterates in the order variables were requested; a per-step missing value is `null`.
+- Numeric/weather variables are `number | null`; timestamp-valued response series are
+  `Date | null`. The documented Forecast `daily` variables `sunrise` and `sunset` are the
+  Date-valued series currently exposed through this shape.
 - `time` instants are computed from the iso8601 strings **using the returned
   `utc_offset_seconds`** so each `Date` is a correct UTC instant; render local wall-clock via
   `ResolvedLocation.utc_offset_seconds`. `daily` `sunrise`/`sunset` are likewise `Date`s.
@@ -337,13 +340,15 @@ disambiguate same-named places; when you need a location's `timezone`/`populatio
 ```
 name: string                 // required; trimmed; < 2 chars after trim => returns empty (per docs)
 count?: number               // default 10; 1..100; clamped-by-validation (>100 => invalid_input)
-language?: string            // default "en"
+language?: string            // default "en"; trimmed non-empty string
 countryCode?: string         // optional ISO-3166-1 alpha-2 filter, e.g. "DE"
 ```
 
 Validation: `count` outside 1..100 → `invalid_input`; `countryCode` not two letters →
-`invalid_input`. `name` of < 2 chars is **not** an error (upstream returns no results); the
-tool returns an empty `results` with `actual_counts.results_returned = 0`.
+`invalid_input`; `language`, when provided, must be a non-empty string after trimming or
+`invalid_input`. Unsupported language codes are left to upstream and map through the standard
+HTTP 400 `bad_request` branch. `name` of < 2 chars is **not** an error (upstream returns no
+results); the tool returns an empty `results` with `actual_counts.results_returned = 0`.
 
 **Outputs.**
 
@@ -377,18 +382,20 @@ GeocodeRecord = {
   admin4: string | null; admin4_id: number | null
   timezone: string | null
   population: number | null
-  postcodes: string[]                 // [] when absent
+  postcodes: string[]                 // [] when absent; 0..100 strings in upstream order
 }
 ```
 
 **Bounds and truncation.** `count` ≤ 100 (hard, documented). No offset/cursor; results beyond
-`count` are unreachable — signalled by `truncated`, never paged.
+`count` are unreachable — signalled by `truncated`, never paged. `postcodes` preserves upstream
+ordering and keeps at most the first 100 string entries; missing/non-array postcodes become `[]`.
 
 **Upstream call plan.** One `GET https://geocoding-api.open-meteo.com/v1/search` with
 `name`, `count`, `language`, optional `countryCode`, and `format=json` (always JSON; protobuf
 out of scope). Transformations: pass `results` through with absent admin levels normalised to
-`null` and missing `postcodes` to `[]`; when upstream omits the `results` key entirely
-(no matches), return `results: []`.
+`null`, missing `postcodes` to `[]`, and postcode arrays capped to the first 100 string entries
+in upstream order; when upstream omits the `results` key entirely (no matches), return
+`results: []`.
 
 **Branch and error behaviour.** No matches → empty `results` (HTTP 200, not an error).
 HTTP 400 → `bad_request` with `reason`. 429 → `rate_limited`. 5xx/timeout →
@@ -402,6 +409,7 @@ HTTP 400 → `bad_request` with `reason`. 429 → `rate_limited`. 5xx/timeout �
 - *Truncation:* fixture returning exactly `count` records → `truncated=true`.
 - *Empty:* `name="x"` → `results_returned=0`, still exactly 1 call.
 - *Filter:* `countryCode="US"` → query contains `countryCode=US`.
+- *Validation:* `language=""` → `invalid_input`, **0** calls.
 - *Error:* fixture HTTP 400 `{error:true,reason:"…"}` → throws `bad_request` carrying `reason`;
   fixture 429 → `rate_limited`.
 
@@ -653,10 +661,12 @@ pressure, shortwave radiation); `start ≤ end` within 1950..2050; steps × loca
 Supplying `hourly`/`current` → `invalid_input` (unsupported).
 
 **Outputs.** `locations: WeatherLocationResult[]` where only `daily` is populated
-(`current`/`hourly` `null`). When multiple `models` are requested, the upstream
-returns per-model suffixed series (e.g. `temperature_2m_max_MRI_AGCM3_2_S`); these are kept as
-distinct keys in the `daily` `TimeSeries.values` Map. `requested_limits` carries
-`start`/`end`; `actual_counts.variables_returned` counts the suffixed per-model series.
+(`current`/`hourly` `null`). Response series are kept under exactly the field names returned by
+upstream in the `daily` `TimeSeries.values` Map. The service research documents the Climate
+`models` request parameter and daily variable names, but does **not** document a per-model output
+field suffix contract; the tool therefore does not synthesize or promise model-suffixed keys.
+`requested_limits` carries `start`/`end`; `actual_counts.variables_returned` counts the actual
+daily series keys present in the response.
 
 **Bounds and truncation.** Range within 1950..2050; steps × locations ≤ 200 000. No paging.
 
@@ -672,14 +682,19 @@ distinct keys in the `daily` `TimeSeries.values` Map. `requested_limits` carries
 - *Success:* one model, `daily={temperature_2m_max}`, 2030..2050 → 1 call,
   `GET climate-api.open-meteo.com/v1/climate`, query has `models=MRI_AGCM3_2_S`,
   `start_date`/`end_date`, no `apikey`.
-- *Multi-model suffixing:* two models → assert `values` has both suffixed keys;
-  `variables_returned=2`.
+- *Multi-model request:* two models → exactly 1 climate call with comma-joined `models`; fixture
+  response uses the documented daily variable key(s), and the parser preserves only upstream
+  response keys without synthesizing model-suffixed fields.
 - *Validation:* unknown model → `invalid_input`, **0** calls; `hourly` provided →
   `invalid_input`.
+- *Empty:* place geocoding fixture omits `results` → exactly 1 `GET /v1/search?count=1`, then
+  **0** climate calls; throws `location_not_found`.
+- *Boundary:* `start=1950-01-01`, `end=2050-01-01` succeeds with exactly 1 `GET /v1/climate`;
+  dates outside that range or `start > end` → `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
-**Implementation notes.** Treat per-model suffixes opaquely (keep upstream key names) so the
-agent can map series back to models; do not attempt to merge across models.
+**Implementation notes.** Preserve upstream daily response keys exactly; do not infer model names
+from the requested `models` set and do not synthesize per-model fields.
 
 ---
 
@@ -834,7 +849,10 @@ ranges may yield `null` series (not an error). Standard mapping otherwise. `@eff
   no `apikey`; assert `daily` present.
 - *Ensemble:* `ensemble=true`, `daily={river_discharge_p25,river_discharge_p75}` → query has
   `ensemble=true`; assert percentile series present.
-- *Boundary:* `forecast_days=210` ok; `211` → `invalid_input`.
+- *Empty:* place geocoding fixture omits `results` → exactly 1 `GET /v1/search?count=1`, then
+  **0** flood calls; throws `location_not_found`.
+- *Boundary:* `forecast_days=210` succeeds with exactly 1 `GET /v1/flood`; `211` →
+  `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** No units/temperature params apply; discharge unit (m³/s) comes from
@@ -943,6 +961,7 @@ are safe to cache/reuse/dedupe (the only tool that earns `@idempotent`).
 - *Success:* 2 points → 1 call, `GET api.open-meteo.com/v1/elevation`, query has CSV
   `latitude`/`longitude`, no `apikey`; assert `results.length=2`, index alignment,
   `elevations_returned=2`.
+- *Empty:* `points=[]` → `invalid_input`, **0** calls.
 - *Boundary:* 100 points ok; 101 → `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 

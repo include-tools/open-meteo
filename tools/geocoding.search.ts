@@ -25,7 +25,8 @@ interface GeocodingSearchResult {
  * @param name Place name to search (required; trimmed). Fewer than 2 characters
  *   is not an error — upstream simply returns no results.
  * @param count Maximum candidates to return. Default 10, hard maximum 100.
- * @param language Result localization language. Default "en".
+ * @param language Result localization language. Default "en"; must be a
+ *   non-empty string after trimming.
  * @param countryCode Optional ISO-3166-1 alpha-2 country filter (e.g. "DE").
  * @effect readOnly
  */
@@ -45,7 +46,10 @@ export default async function tool(
   if (countryCode !== undefined && !/^[A-Za-z]{2}$/.test(countryCode)) {
     throw omError("invalid_input", `countryCode must be a 2-letter ISO-3166-1 code, got "${countryCode}"`);
   }
-  const lang = language ?? "en";
+  if (language !== undefined && (typeof language !== "string" || language.trim().length === 0)) {
+    throw omError("invalid_input", "language must be a non-empty string when provided");
+  }
+  const lang = language === undefined ? "en" : language.trim();
 
   const q = new Query();
   q.set("name", name.trim());

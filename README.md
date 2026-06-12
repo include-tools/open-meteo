@@ -50,7 +50,7 @@ Then just ask: *"Compare this week's forecast for Amsterdam against the
 | `marine.get` | Wave height/direction/period | marine grid only |
 | `flood.get` | River discharge (GloFAS) | daily, ensemble opt-in |
 | `ensemble.get` | Per-member forecast spread | explicit `models` required |
-| `geocoding.search` | Place name → ranked candidates | `count` ≤ 100, `truncated` flag |
+| `geocoding.search` | Place name → ranked candidates | `count` ≤ 100, non-empty `language`, `truncated` flag |
 | `geocoding.get` | One geocoding record by id | single fetch |
 | `elevation.get` | Elevation for coordinate lists | ≤ 100 points |
 
