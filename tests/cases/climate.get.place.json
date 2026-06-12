@@ -1,0 +1,48 @@
+{
+  "name": "climate.get resolves a place first, then fetches a daily projection",
+  "tool": "climate.get",
+  "args": {
+    "location": {
+      "place": "Berlin"
+    },
+    "start": {
+      "$date": "2030-01-01T00:00:00Z"
+    },
+    "end": {
+      "$date": "2030-01-03T00:00:00Z"
+    },
+    "models": {
+      "$set": [
+        "MRI_AGCM3_2_S"
+      ]
+    },
+    "daily": {
+      "$set": [
+        "temperature_2m_max"
+      ]
+    }
+  },
+  "cassette": "climate.get.place",
+  "expect": {
+    "contains": [
+      "\"source\":\"geocoded\"",
+      "\"name\":\"Berlin\"",
+      "\"status\":\"success\"",
+      "temperature_2m_max",
+      "Date(2030-01-01T00:00:00Z)",
+      "\"locations_returned\":1"
+    ],
+    "calls": [
+      {
+        "method": "GET",
+        "host": "geocoding-api.open-meteo.com",
+        "path": "/v1/search"
+      },
+      {
+        "method": "GET",
+        "host": "climate-api.open-meteo.com",
+        "path": "/v1/climate"
+      }
+    ]
+  }
+}

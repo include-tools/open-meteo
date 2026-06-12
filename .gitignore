@@ -1,3 +1,4 @@
 node_modules/
 dist/
 toolbox-audit.jsonl
+.sandcastle/

@@ -1,0 +1,39 @@
+{
+  "name": "airquality.get resolves a place first, then fetches current AQI",
+  "tool": "airquality.get",
+  "args": {
+    "location": {
+      "place": "Berlin"
+    },
+    "current": {
+      "$set": [
+        "us_aqi",
+        "pm2_5"
+      ]
+    }
+  },
+  "cassette": "airquality.get.place",
+  "expect": {
+    "contains": [
+      "\"source\":\"geocoded\"",
+      "\"name\":\"Berlin\"",
+      "\"status\":\"success\"",
+      "us_aqi",
+      "pm2_5",
+      "\"current_interval_seconds\":3600",
+      "\"locations_returned\":1"
+    ],
+    "calls": [
+      {
+        "method": "GET",
+        "host": "geocoding-api.open-meteo.com",
+        "path": "/v1/search"
+      },
+      {
+        "method": "GET",
+        "host": "air-quality-api.open-meteo.com",
+        "path": "/v1/air-quality"
+      }
+    ]
+  }
+}
