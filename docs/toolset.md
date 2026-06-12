@@ -836,9 +836,15 @@ atmospheric weather (`forecast.get`) — marine has its own variable set and def
 cells.
 
 **Inputs.** `location`; `current?`/`hourly?`/`daily?` (at least one, marine vocabulary);
-`forecast_days?` default 5, 0..8; `past_days?` default 0, 0..92; `forecast_hours?`/`past_hours?`;
-`start`/`end`, `start_hour`/`end_hour`; `length_unit?: "metric" | "imperial"` (default `metric`);
-`timezone?` default `auto`; `cell_selection?` default `sea` (also `land`/`nearest`). Vocabulary —
+`forecast_days?` default 5 when no explicit window is supplied, integer 0..8; `past_days?`
+default 0 when no explicit window is supplied, integer 0..92; `forecast_hours?` and
+`past_hours?` have no default and must be positive integers when supplied; `start?: Date`/
+`end?: Date` have no default, must be valid `Date`s supplied together with `start <= end`,
+and are mutually exclusive with `start_hour`/`end_hour`; `start_hour?: Date`/
+`end_hour?: Date` have no default, must be valid `Date`s supplied together with
+`start_hour <= end_hour`, and are mutually exclusive with `start`/`end`;
+`length_unit?: "metric" | "imperial"` (default `metric`); `timezone?` default `auto`; `cell_selection?`
+default `sea` (also `land`/`nearest`). Vocabulary —
 *current* accepts the same names as *hourly* for the current instant. *Hourly:* `wave_height`,
 `wind_wave_height`, `swell_wave_height`, `secondary_swell_wave_height`,
 `tertiary_swell_wave_height`, `wave_direction`, `wind_wave_direction`, `swell_wave_direction`
@@ -893,6 +899,8 @@ time-window params, `timezone`, `cell_selection`.
   `GET geocoding-api.open-meteo.com/v1/search?count=1`, then **0** marine calls; throws
   `location_not_found`.
 - *Boundary:* `forecast_days=8` ok, `9` → `invalid_input`.
+- *Boundary:* one-sided `start` without `end`, reversed `start`/`end` or
+  `start_hour`/`end_hour`, or simultaneous date and hour ranges → `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** `length_unit` (not `precipitation_unit`) governs wave heights here;
@@ -916,13 +924,15 @@ daily: Set<string>             // required; river-discharge variable names
 forecast_days?: number         // default 92 (upstream default); 0..210
 past_days?: number             // default 0 (upstream max not documented; capped at 92 self-imposed)
 ensemble?: boolean             // default false; true => all forecast ensemble members returned
-start?: Date; end?: Date       // optional date range (data from 1984-01-01)
+start?: Date; end?: Date       // no default; valid pair with 1984-01-01 <= start <= end <= UTC today + 210 days
 cell_selection?: "land" | "sea" | "nearest"   // default "nearest"
 ```
 
 Vocabulary: `river_discharge` and the forecast-only ensemble statistics `river_discharge_mean`,
 `_median`, `_max`, `_min`, `_p25`, `_p75` (these are unavailable for consolidated historical
-data). Unknown names → `invalid_input`; `forecast_days`>210 → `invalid_input`.
+data). Unknown names → `invalid_input`; `forecast_days`>210 → `invalid_input`. `start` and
+`end` have no default, must be supplied together as valid `Date`s, must be ordered
+`start <= end`, and override `forecast_days`/`past_days` when used.
 
 **Outputs.**
 
@@ -949,7 +959,8 @@ non-null and day counts `null`. `forecast_hours`, `past_hours`, `forecast_minute
 `past_minutely_15`, `start_hour`, and `end_hour` are always `null` (unsupported).
 
 **Bounds and truncation.** `forecast_days` ≤ 210 (documented), `past_days` ≤ 92 (self-imposed —
-upstream flood `past_days` max is not documented), steps × locations ≤ 200 000.
+upstream flood `past_days` max is not documented), explicit date ranges must start on or after
+1984-01-01 and end within the 210-day forecast horizon, steps × locations ≤ 200 000.
 
 **Upstream call plan.** Optional `place` geocoding then
 `GET https://flood-api.open-meteo.com/v1/flood` with `daily`, `forecast_days`/`past_days` or
@@ -968,6 +979,8 @@ ranges may yield `null` series (not an error). Standard mapping otherwise. `@eff
   **0** flood calls; throws `location_not_found`.
 - *Boundary:* `forecast_days=210` succeeds with exactly 1 `GET /v1/flood`; `211` →
   `invalid_input`, **0** calls.
+- *Boundary:* one-sided `start` without `end`, reversed `start`/`end`, `start` before
+  1984-01-01, or `end` beyond the 210-day forecast horizon → `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** No units/temperature params apply; discharge unit (m³/s) comes from

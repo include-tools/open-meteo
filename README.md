@@ -47,8 +47,8 @@ Then just ask: *"Compare this week's forecast for Amsterdam against the
 | `archive.get` | Historical reanalysis time series | data back to 1940, same envelope as forecast |
 | `climate.get` | CMIP6 climate projections | 1950–2050, daily only, explicit `models` |
 | `airquality.get` | Pollutants, AQI, pollen | `forecast_days` ≤ 7 |
-| `marine.get` | Wave height/direction/period | marine grid only |
-| `flood.get` | River discharge (GloFAS) | daily, ensemble opt-in |
+| `marine.get` | Wave height/direction/period | `forecast_days` ≤ 8, `past_days` ≤ 92; explicit date/hour ranges must be paired and ordered |
+| `flood.get` | River discharge (GloFAS) | `forecast_days` ≤ 210, `past_days` ≤ 92; `start`/`end` must be paired, ordered, ≥ 1984-01-01, and within the 210-day horizon |
 | `ensemble.get` | Per-member forecast spread | explicit `models` required |
 | `geocoding.search` | Place name → ranked candidates | `count` ≤ 100, non-empty `language`, `truncated` flag |
 | `geocoding.get` | One geocoding record by id | single fetch |

@@ -9,6 +9,7 @@ import {
   csv,
   distinctVariableCount,
   hasExplicitWindow,
+  omError,
   runWeather,
   validateLocation,
   validateVariables,
@@ -20,6 +21,22 @@ import {
   type WeatherResult,
 } from "../lib/openmeteo.ts";
 import { MARINE_CURRENT_VARS, MARINE_DAILY_VARS, MARINE_HOURLY_VARS } from "../lib/vocab.ts";
+
+function assertDateRange(start: Date | undefined, end: Date | undefined, startField: string, endField: string): void {
+  if (start === undefined && end === undefined) return;
+  if (start === undefined || end === undefined) {
+    throw omError("invalid_input", `${startField} and ${endField} must be supplied together`);
+  }
+  if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
+    throw omError("invalid_input", `${startField} must be a valid Date`);
+  }
+  if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
+    throw omError("invalid_input", `${endField} must be a valid Date`);
+  }
+  if (start.getTime() > end.getTime()) {
+    throw omError("invalid_input", `${startField} must be on or before ${endField}`);
+  }
+}
 
 /**
  * Wave, swell, and ocean-current conditions for boating, surfing, or coastal
@@ -33,12 +50,12 @@ import { MARINE_CURRENT_VARS, MARINE_DAILY_VARS, MARINE_HOURLY_VARS } from "../l
  * @param daily Daily marine variable names.
  * @param forecast_days Future days. Default 5, range 0..8.
  * @param past_days Past days. Default 0, range 0..92.
- * @param forecast_hours Future hours (>0; overrides the day range).
- * @param past_hours Past hours (>0).
- * @param start Start date of an explicit date range.
- * @param end End date of an explicit date range.
- * @param start_hour Start of an explicit hourly range.
- * @param end_hour End of an explicit hourly range.
+ * @param forecast_hours Future hours. No default; must be >0 when supplied.
+ * @param past_hours Past hours. No default; must be >0 when supplied.
+ * @param start Start date of an explicit date range. No default; valid Date supplied with end, start <= end.
+ * @param end End date of an explicit date range. No default; valid Date supplied with start.
+ * @param start_hour Start of an explicit hourly range. No default; valid Date supplied with end_hour, start_hour <= end_hour.
+ * @param end_hour End of an explicit hourly range. No default; valid Date supplied with start_hour.
  * @param length_unit "metric" (default) or "imperial".
  * @param timezone IANA timezone name or "auto". Default "auto".
  * @param cell_selection "sea" (default), "land", or "nearest".
@@ -69,6 +86,11 @@ export default async function tool(
   assertDayCount(past_days, 0, 92, "past_days");
   assertPositiveInt(forecast_hours, "forecast_hours");
   assertPositiveInt(past_hours, "past_hours");
+  assertDateRange(start, end, "start", "end");
+  assertDateRange(start_hour, end_hour, "start_hour", "end_hour");
+  if (start !== undefined && start_hour !== undefined) {
+    throw omError("invalid_input", "use either start/end or start_hour/end_hour, not both");
+  }
 
   const variableCount = distinctVariableCount(current, hourly, daily);
   assertVariableBudget(variableCount);

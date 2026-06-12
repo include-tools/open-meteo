@@ -18,6 +18,43 @@ import {
 } from "../lib/openmeteo.ts";
 import { FLOOD_VARS } from "../lib/vocab.ts";
 
+const FLOOD_EARLIEST = Date.parse("1984-01-01T00:00:00Z");
+const FLOOD_FORECAST_HORIZON_DAYS = 210;
+
+function utcDayStartMs(d: Date): number {
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
+function latestFloodDateMs(): number {
+  const now = new Date();
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + FLOOD_FORECAST_HORIZON_DAYS);
+}
+
+function assertFloodDateRange(start: Date | undefined, end: Date | undefined): void {
+  if (start === undefined && end === undefined) return;
+  if (start === undefined || end === undefined) {
+    throw omError("invalid_input", "start and end must be supplied together");
+  }
+  if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
+    throw omError("invalid_input", "start must be a valid Date");
+  }
+  if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
+    throw omError("invalid_input", "end must be a valid Date");
+  }
+
+  const startDay = utcDayStartMs(start);
+  const endDay = utcDayStartMs(end);
+  if (startDay > endDay) {
+    throw omError("invalid_input", "start must be on or before end");
+  }
+  if (startDay < FLOOD_EARLIEST) {
+    throw omError("invalid_input", "start must be on or after 1984-01-01");
+  }
+  if (endDay > latestFloodDateMs()) {
+    throw omError("invalid_input", "end must be within the 210-day flood forecast horizon");
+  }
+}
+
 /**
  * GloFAS river-discharge (daily) for flood awareness — flag elevated discharge,
  * optionally with ensemble percentiles. This is hydrological discharge (m³/s),
@@ -30,8 +67,8 @@ import { FLOOD_VARS } from "../lib/vocab.ts";
  * @param forecast_days Future days. Default 92, range 0..210.
  * @param past_days Past days. Default 0, range 0..92.
  * @param ensemble When true, all forecast ensemble members are returned. Default false.
- * @param start Start date of an explicit date range (data from 1984-01-01).
- * @param end End date of an explicit date range.
+ * @param start Start date of an explicit date range. No default; valid Date supplied with end, >= 1984-01-01, start <= end.
+ * @param end End date of an explicit date range. No default; valid Date supplied with start, within the 210-day forecast horizon.
  * @param cell_selection "nearest" (default), "land", or "sea".
  * @effect readOnly
  */
@@ -51,6 +88,7 @@ export default async function tool(
   validateVariables(daily, FLOOD_VARS, "daily", false);
   assertDayCount(forecast_days, 0, 210, "forecast_days");
   assertDayCount(past_days, 0, 92, "past_days");
+  assertFloodDateRange(start, end);
 
   const variableCount = daily.size;
   assertVariableBudget(variableCount);
