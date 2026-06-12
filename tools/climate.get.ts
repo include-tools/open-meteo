@@ -29,17 +29,6 @@ const CLIMATE_LATEST = Date.parse("2050-01-01T00:00:00Z");
  * upstream; the documented Climate API contract names `models` as a request
  * parameter but does not specify a per-model output-key suffix contract.
  *
- * @param location `{ points: [...] }` (1..50) or `{ place, countryCode? }`.
- * @param start Start date (required; within 1950-01-01..2050-01-01).
- * @param end End date (required; >= start, within bounds).
- * @param models Required set of climate models: CMCC_CM2_VHR4, FGOALS_f3_H,
- *   HiRAM_SIT_HR, MRI_AGCM3_2_S, EC_Earth3P_HR, MPI_ESM1_2_XR, NICAM16_8S.
- * @param daily Required set of daily climate variable names.
- * @param temperature_unit "celsius" (default) or "fahrenheit".
- * @param wind_speed_unit "kmh" (default), "ms", "mph", or "kn".
- * @param precipitation_unit "mm" (default) or "inch".
- * @param disable_bias_correction When true, disables ERA5-Land statistical
- *   downscaling/bias correction. Default false.
  * @effect readOnly
  */
 export default async function tool(

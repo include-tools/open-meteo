@@ -8,7 +8,6 @@ import {
   buildTimeWindow,
   csv,
   distinctVariableCount,
-  hasExplicitWindow,
   omError,
   runWeather,
   validateLocation,
@@ -29,17 +28,6 @@ import { ENSEMBLE_MODELS, FORECAST_DAILY_VARS, FORECAST_HOURLY_VARS } from "../l
  * are preserved verbatim from the upstream response so callers can compute
  * spread/percentiles across them.
  *
- * @param location `{ points: [...] }` (1..50) or `{ place, countryCode? }`.
- * @param models Required set of ensemble models (e.g. icon_seamless_eps,
- *   gfs_seamless, ecmwf_ifs04, ...).
- * @param hourly Hourly variable names (at least one of hourly/daily required).
- * @param forecast_days Future days. Default 7, range 0..35.
- * @param past_days Past days. Default 0, range 0..92.
- * @param temperature_unit "celsius" (default) or "fahrenheit".
- * @param wind_speed_unit "kmh" (default), "ms", "mph", or "kn".
- * @param precipitation_unit "mm" (default) or "inch".
- * @param timezone IANA timezone name or "auto". Default "auto".
- * @param cell_selection "land" (default), "sea", or "nearest".
  * @effect readOnly
  */
 export default async function tool(
@@ -75,11 +63,7 @@ export default async function tool(
   const variableCount = distinctVariableCount(hourly, daily);
   assertVariableBudget(variableCount);
 
-  const window: { forecast_days?: number; past_days?: number } = { forecast_days, past_days };
-  if (!hasExplicitWindow(window)) {
-    window.forecast_days = 7;
-    window.past_days = 0;
-  }
+  const window = { forecast_days: forecast_days ?? 7, past_days: past_days ?? 0 };
 
   const q = new Query();
   q.set("models", csv(models));

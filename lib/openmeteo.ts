@@ -402,7 +402,7 @@ export function assertRange(blocks: RequestedBlocks, spanDays: number, locations
 // ---------------------------------------------------------------------------
 
 export function perLocationCallWeight(variables: number, spanDays: number): number {
-  const v = Math.max(1, Math.ceil(variables / 10));
+  const v = Math.max(1, variables / 10);
   const d = Math.max(1, spanDays / 14);
   return v * d;
 }
@@ -694,19 +694,6 @@ export interface TimeWindow {
   end?: Date;
   start_hour?: Date;
   end_hour?: Date;
-}
-
-export function hasExplicitWindow(w: TimeWindow): boolean {
-  return (
-    w.start !== undefined ||
-    w.end !== undefined ||
-    w.start_hour !== undefined ||
-    w.end_hour !== undefined ||
-    w.forecast_hours !== undefined ||
-    w.past_hours !== undefined ||
-    w.forecast_days !== undefined ||
-    w.past_days !== undefined
-  );
 }
 
 /** Emit the relevant time-window query params and return an estimated span in days. */

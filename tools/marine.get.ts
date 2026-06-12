@@ -10,7 +10,6 @@ import {
   buildTimeWindow,
   csv,
   distinctVariableCount,
-  hasExplicitWindow,
   omError,
   runWeather,
   validateLocation,
@@ -29,20 +28,6 @@ import { MARINE_CURRENT_VARS, MARINE_DAILY_VARS, MARINE_HOURLY_VARS } from "../l
  * planning. Defaults to sea cells; wave heights are governed by `length_unit`
  * (not a precipitation unit).
  *
- * @param location `{ points: [...] }` (1..50) or `{ place, countryCode? }`.
- * @param current Current marine variable names (at least one of
- *   current/hourly/daily required).
- * @param forecast_days Future days. Default 5, range 0..8.
- * @param past_days Past days. Default 0, range 0..92.
- * @param forecast_hours Future hours. No default; must be >0 when supplied.
- * @param past_hours Past hours. No default; must be >0 when supplied.
- * @param start Start date of an explicit date range. No default; valid Date supplied with end, start <= end.
- * @param end End date of an explicit date range. No default; valid Date supplied with start.
- * @param start_hour Start of an explicit hourly range. No default; valid Date supplied with end_hour, start_hour <= end_hour.
- * @param end_hour End of an explicit hourly range. No default; valid Date supplied with start_hour.
- * @param length_unit "metric" (default) or "imperial".
- * @param timezone IANA timezone name or "auto". Default "auto".
- * @param cell_selection "sea" (default), "land", or "nearest".
  * @effect readOnly
  */
 export default async function tool(
@@ -54,10 +39,10 @@ export default async function tool(
   past_days?: number,
   forecast_hours?: number,
   past_hours?: number,
-  start?: Date,
-  end?: Date,
-  start_hour?: Date,
-  end_hour?: Date,
+  start_date?: Date,
+  end_date?: Date,
+  start_datetime?: Date,
+  end_datetime?: Date,
   length_unit?: "metric" | "imperial",
   timezone?: string,
   cell_selection?: "land" | "sea" | "nearest",
@@ -70,10 +55,13 @@ export default async function tool(
   assertDayCount(past_days, 0, 92, "past_days");
   assertPositiveInt(forecast_hours, "forecast_hours");
   assertPositiveInt(past_hours, "past_hours");
-  assertDateRange(start, end, "start", "end");
-  assertDateRange(start_hour, end_hour, "start_hour", "end_hour");
-  if (start !== undefined && start_hour !== undefined) {
-    throw omError("invalid_input", "use either start/end or start_hour/end_hour, not both");
+  assertDateRange(start_date, end_date, "start_date", "end_date");
+  assertDateRange(start_datetime, end_datetime, "start_datetime", "end_datetime");
+  if (
+    (start_date !== undefined || end_date !== undefined) &&
+    (start_datetime !== undefined || end_datetime !== undefined)
+  ) {
+    throw omError("invalid_input", "use either start_date/end_date or start_datetime/end_datetime, not both");
   }
   assertEnum(length_unit, ["metric", "imperial"], "length_unit");
   assertEnum(cell_selection, ["land", "sea", "nearest"], "cell_selection");
@@ -81,10 +69,22 @@ export default async function tool(
   const variableCount = distinctVariableCount(current, hourly, daily);
   assertVariableBudget(variableCount);
 
-  const window = { forecast_days, past_days, forecast_hours, past_hours, start, end, start_hour, end_hour };
-  if (!hasExplicitWindow(window)) {
-    window.forecast_days = 5;
-    window.past_days = 0;
+  const window = {
+    forecast_days,
+    past_days,
+    forecast_hours,
+    past_hours,
+    start: start_date,
+    end: end_date,
+    start_hour: start_datetime,
+    end_hour: end_datetime,
+  };
+  const usedDateRange = !!(start_date && end_date);
+  const usedHourRange = !!(start_datetime && end_datetime);
+  const usedHourCount = forecast_hours !== undefined || past_hours !== undefined;
+  if (!usedDateRange && !usedHourRange && !usedHourCount) {
+    window.forecast_days = forecast_days ?? 5;
+    window.past_days = past_days ?? 0;
   }
 
   const q = new Query();
@@ -106,8 +106,6 @@ export default async function tool(
   const locationCount = validateLocation(location, true).count;
   assertRange(requested, spanDays, locationCount);
 
-  const usedDateRange = !!(start && end);
-  const usedHourRange = !!(start_hour && end_hour);
   const requestedLimits: RequestedLimits = {
     locations: locationCount,
     variables: variableCount,
@@ -117,10 +115,10 @@ export default async function tool(
     past_hours: usedDateRange || usedHourRange ? null : past_hours ?? null,
     forecast_minutely_15: null,
     past_minutely_15: null,
-    start: start ?? null,
-    end: end ?? null,
-    start_hour: start_hour ?? null,
-    end_hour: end_hour ?? null,
+    start: start_date ?? null,
+    end: end_date ?? null,
+    start_hour: start_datetime ?? null,
+    end_hour: end_datetime ?? null,
     max_points: MAX_POINTS,
     max_time_steps: MAX_TIME_STEPS,
   };

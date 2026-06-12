@@ -16,7 +16,6 @@ interface GeocodingGetResult {
  * geocoding.search — e.g. after the user picked one of several "Springfield"s.
  * This is a lookup by id only; there is no reverse geocoding from coordinates.
  *
- * @param id The numeric location id from geocoding.search (positive integer).
  * @effect readOnly
  */
 export default async function tool(id: number): Promise<GeocodingGetResult> {

@@ -170,7 +170,7 @@ are defined per tool; the common weather shape is:
 RequestedLimits = {
   locations: number                  // count of points queried (place => 1)
   variables: number                  // total distinct variable names across current+hourly+daily
-  forecast_days: number | null       // day-window value; null for explicit date/hour ranges or unsupported tools
+  forecast_days: number | null       // day-window value; null for explicit date/datetime ranges or unsupported tools
   past_days: number | null
   forecast_hours: number | null      // as requested; null unless an hour-count window was used
   past_hours: number | null
@@ -263,7 +263,7 @@ not clipped.
 ### Call-weight estimate
 
 `actual_counts.estimated_api_calls` is computed from the documented rule: per location,
-`max(1, ceil(variables/10) * (span_days/14))`-style weighting following the docs examples
+`max(1, variables / 10) * max(1, span_days / 14)` weighting following the docs examples
 (2 weeks × 15 vars = 1.5; 4 weeks = 3.0), then multiplied by `locations`. It is an estimate
 for budgeting only; monthly limits are noted as "not currently enforced".
 
@@ -496,8 +496,8 @@ daily?: Set<string>                // daily variable names (timezone strongly re
 forecast_days?: number             // default 7; 0..16
 past_days?: number                 // default 0; 0..92
 forecast_hours?: number; past_hours?: number          // >0; overrides day range when set
-start?: Date; end?: Date           // date range (yyyy-mm-dd derived, UTC) — overrides day counts
-start_hour?: Date; end_hour?: Date // hourly range (yyyy-mm-ddThh:mm derived)
+start_date?: Date; end_date?: Date // date range (yyyy-mm-dd derived, UTC) — overrides day counts
+start_datetime?: Date; end_datetime?: Date // hourly range (yyyy-mm-ddThh:mm derived)
 timezone?: string                  // default "auto"; IANA name or "auto"
 temperature_unit?: "celsius" | "fahrenheit"        // default "celsius"
 wind_speed_unit?: "kmh" | "ms" | "mph" | "kn"      // default "kmh"
@@ -512,10 +512,11 @@ used with `place`, must be two letters. Per-point `elevation` is valid only for 
 explicit point. At least one of `current`/`hourly`/`daily` must be non-empty; every variable name
 must be in the known Forecast vocabulary (below) or `invalid_input` lists the bad names.
 `forecast_days` must be an integer 0..16; `past_days` 0..92; `forecast_hours`/`past_hours`,
-when supplied, must be positive integers. `start` and
-`end` have no default, must be valid `Date`s supplied together with `start <= end`, and are
-mutually exclusive with `start_hour`/`end_hour`; `start_hour` and `end_hour` follow the same
-pairing/date-order rule. `timezone` defaults to `auto` and, when supplied, must be a non-empty
+when supplied, must be positive integers. `start_date` and
+`end_date` have no default, must be valid `Date`s supplied together with
+`start_date <= end_date`, and are mutually exclusive with `start_datetime`/`end_datetime`;
+`start_datetime` and `end_datetime` follow the same pairing/date-order rule. `timezone`
+defaults to `auto` and, when supplied, must be a non-empty
 string (`auto` or an IANA name; unknown IANA names may still be rejected upstream as
 `bad_request`). Units must be one of their declared enums:
 `temperature_unit` `celsius|fahrenheit` (default `celsius`), `wind_speed_unit`
@@ -575,9 +576,10 @@ call. Data call: `GET https://api.open-meteo.com/v1/forecast` with comma-joined 
 `longitude` (one per point), comma-joined `current`/`hourly`/`daily`,
 `timeformat=iso8601` (always), `timezone`, unit params, `cell_selection`, optional `models`,
 and whichever time-window params were supplied (`forecast_days`/`past_days` or
-`forecast_hours`/`past_hours` or `start_date`/`end_date` from `start`/`end` or
-`start_hour`/`end_hour`). `start`/`end` `Date`s are formatted to `yyyy-mm-dd` (UTC); hour
-ranges to `yyyy-mm-ddThh:mm`. Transformations: parse each envelope's `time` arrays to `Date[]`
+`forecast_hours`/`past_hours` or `start_date`/`end_date` from public `start_date`/`end_date` or
+`start_hour`/`end_hour` from public `start_datetime`/`end_datetime`). `start_date`/`end_date`
+`Date`s are formatted to `yyyy-mm-dd` (UTC); hour ranges to `yyyy-mm-ddThh:mm`.
+Transformations: parse each envelope's `time` arrays to `Date[]`
 using `utc_offset_seconds`; zip variable arrays into `values` Maps; copy `*_units` into `units`
 Maps; build `descriptions` from `weather_code`; normalise single-object responses to a
 one-element `locations[]`.
@@ -777,19 +779,20 @@ use when** you need general weather (`forecast.get`) or data older than the air-
 `domains?: "auto" | "cams_europe" | "cams_global"` (default `auto`); `forecast_days?` default 5,
 integer 0..7; `past_days?` default 0, integer 0..92; `forecast_hours?`/`past_hours?` have no
 default and, when supplied, must be positive integers and override the day range;
-`start?: Date`/`end?: Date` have no default, must be supplied together as valid Dates with
-`start <= end`, and are formatted to `start_date`/`end_date`; `start_hour?: Date`/
-`end_hour?: Date` have no default, must be supplied together as valid Dates with
-`start_hour <= end_hour`, and are formatted to `start_hour`/`end_hour`; date and hour ranges
-are mutually exclusive; `timezone?` default `auto`; `cell_selection?: "nearest" | "land" |
-"sea"` default `nearest`; invalid `domains` or `cell_selection` enum values → `invalid_input`.
+`start_date?: Date`/`end_date?: Date` have no default, must be supplied together as valid Dates
+with `start_date <= end_date`, and are formatted to upstream `start_date`/`end_date`;
+`start_datetime?: Date`/`end_datetime?: Date` have no default, must be supplied together as valid
+Dates with `start_datetime <= end_datetime`, and are formatted to upstream `start_hour`/
+`end_hour`; date and datetime ranges are mutually exclusive; `timezone?` default `auto`;
+`cell_selection?: "nearest" | "land" | "sea"` default `nearest`; invalid `domains` or
+`cell_selection` enum values → `invalid_input`.
 Vocabulary: `pm10`, `pm2_5`, `carbon_monoxide`, `nitrogen_dioxide`,
 `sulphur_dioxide`, `ozone`, `carbon_dioxide`, `ammonia`, `methane`, `dust`,
 `aerosol_optical_depth`, `uv_index`, `uv_index_clear_sky`; pollen (Europe): `alder_pollen`,
 `birch_pollen`, `grass_pollen`, `mugwort_pollen`, `olive_pollen`, `ragweed_pollen`; European AQI
 `european_aqi`(+`_pm2_5`/`_pm10`/`_nitrogen_dioxide`/`_ozone`/`_sulphur_dioxide`); US AQI
 `us_aqi`(+ the documented sub-indices incl. `_carbon_monoxide`). Unknown names, invalid day/hour
-counts, one-sided/reversed ranges, or simultaneous date and hour ranges → `invalid_input`.
+counts, one-sided/reversed ranges, or simultaneous date and datetime ranges → `invalid_input`.
 
 **Outputs.**
 
@@ -809,10 +812,11 @@ requested, otherwise `null`. `TimeSeries.units` comes from upstream `*_units`.
 `requested_limits.locations` is 1 for `place` or `points.length`; `variables` is the distinct
 current/hourly variable count. With default day windows, `forecast_days=5`, `past_days=0`, and
 all hour/date fields are `null`. With `forecast_hours`/`past_hours` and no explicit
-date/hour range, those hour-count fields echo the emitted request and `forecast_days`/
-`past_days` are `null` unless explicitly also supplied. With `start`/`end`, those dates are
-non-null and day/hour-count fields are `null`. With `start_hour`/`end_hour`, those hourly dates
-are non-null and date/day/hour-count fields are `null`.
+date/datetime range, those hour-count fields echo the emitted request and `forecast_days`/
+`past_days` are `null` unless explicitly also supplied. With `start_date`/`end_date`,
+`requested_limits.start`/`end` are non-null and day/hour-count fields are `null`. With
+`start_datetime`/`end_datetime`, `requested_limits.start_hour`/`end_hour` are non-null and
+date/day/hour-count fields are `null`.
 `forecast_minutely_15` and `past_minutely_15` are always `null` (unsupported). No member fan-out
 exists, so `actual_counts.member_series_returned` is `null`.
 
@@ -835,8 +839,9 @@ time-window params, `timezone`, `cell_selection`.
   `GET geocoding-api.open-meteo.com/v1/search?count=1`, then **0** air-quality calls; throws
   `location_not_found`.
 - *Boundary:* `forecast_days=7` ok; `8` → `invalid_input`, 0 calls.
-- *Boundary:* one-sided `start` without `end`, reversed `start_hour`/`end_hour`, or simultaneous
-  date and hour ranges → `invalid_input`, **0** calls.
+- *Boundary:* one-sided `start_date` without `end_date`, reversed
+  `start_datetime`/`end_datetime`, or simultaneous date and datetime ranges →
+  `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** Default `cell_selection=nearest` per the docs default for this API.
@@ -853,13 +858,14 @@ atmospheric weather (`forecast.get`) — marine has its own variable set and def
 cells.
 
 **Inputs.** `location`; `current?`/`hourly?`/`daily?` (at least one, marine vocabulary);
-`forecast_days?` default 5 when no explicit window is supplied, integer 0..8; `past_days?`
-default 0 when no explicit window is supplied, integer 0..92; `forecast_hours?` and
-`past_hours?` have no default and must be positive integers when supplied; `start?: Date`/
-`end?: Date` have no default, must be valid `Date`s supplied together with `start <= end`,
-and are mutually exclusive with `start_hour`/`end_hour`; `start_hour?: Date`/
-`end_hour?: Date` have no default, must be valid `Date`s supplied together with
-`start_hour <= end_hour`, and are mutually exclusive with `start`/`end`;
+`forecast_days?` default 5, integer 0..8; `past_days?` default 0, integer 0..92; omitted day
+counts default when the other day count is supplied. `forecast_hours?` and
+`past_hours?` have no default and must be positive integers when supplied; `start_date?: Date`/
+`end_date?: Date` have no default, must be valid `Date`s supplied together with
+`start_date <= end_date`, and are mutually exclusive with `start_datetime`/`end_datetime`;
+`start_datetime?: Date`/`end_datetime?: Date` have no default, must be valid `Date`s supplied
+together with `start_datetime <= end_datetime`, and are mutually exclusive with
+`start_date`/`end_date`;
 `length_unit?: "metric" | "imperial"` (default `metric`); `timezone?` default `auto`;
 `cell_selection?: "sea" | "land" | "nearest"` default `sea`. Invalid `length_unit` or
 `cell_selection` enum values → `invalid_input`. Vocabulary —
@@ -891,10 +897,11 @@ and are mutually exclusive with `start_hour`/`end_hour`; `start_hour?: Date`/
 unrequested blocks are `null`. Marine has no `weather_code`, so every returned `TimeSeries`
 has `descriptions: null`. `requested_limits.locations` is 1 for `place` or `points.length`;
 `variables` is the distinct requested current/hourly/daily variable count. Defaults set
-`forecast_days=5` and `past_days=0`. If an explicit `start`/`end` date range is used, those
-fields are non-null and day/hour-count fields are `null`; if `start_hour`/`end_hour` is used,
-those hourly fields are non-null and date/day/hour-count fields are `null`.
-`forecast_hours`/`past_hours` echo positive hour-count requests only when no explicit date/hour
+`forecast_days=5` and `past_days=0`. If an explicit `start_date`/`end_date` range is used,
+`requested_limits.start`/`end` are non-null and day/hour-count fields are `null`; if
+`start_datetime`/`end_datetime` is used, `requested_limits.start_hour`/`end_hour` are non-null
+and date/day/hour-count fields are `null`.
+`forecast_hours`/`past_hours` echo positive hour-count requests only when no explicit date/datetime
 range is active. `forecast_minutely_15` and `past_minutely_15` are always `null` (unsupported).
 No member fan-out exists, so `actual_counts.member_series_returned` is `null`.
 
@@ -917,8 +924,9 @@ time-window params, `timezone`, `cell_selection`.
   `GET geocoding-api.open-meteo.com/v1/search?count=1`, then **0** marine calls; throws
   `location_not_found`.
 - *Boundary:* `forecast_days=8` ok, `9` → `invalid_input`.
-- *Boundary:* one-sided `start` without `end`, reversed `start`/`end` or
-  `start_hour`/`end_hour`, or simultaneous date and hour ranges → `invalid_input`, **0** calls.
+- *Boundary:* one-sided `start_date` without `end_date`, reversed `start_date`/`end_date` or
+  `start_datetime`/`end_datetime`, or simultaneous date and datetime ranges →
+  `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** `length_unit` (not `precipitation_unit`) governs wave heights here;
@@ -942,16 +950,16 @@ daily: Set<string>             // required; river-discharge variable names
 forecast_days?: number         // default 92 (upstream default); 0..210
 past_days?: number             // default 0 (upstream max not documented; capped at 92 self-imposed)
 ensemble?: boolean             // default false; true => all forecast ensemble members returned
-start?: Date; end?: Date       // no default; valid pair with 1984-01-01 <= start <= end <= UTC today + 210 days
+start_date?: Date; end_date?: Date // valid pair: 1984-01-01 <= start_date <= end_date <= UTC today + 210 days
 cell_selection?: "land" | "sea" | "nearest"   // default "nearest"
 ```
 
 Vocabulary: `river_discharge` and the forecast-only ensemble statistics `river_discharge_mean`,
 `_median`, `_max`, `_min`, `_p25`, `_p75` (these are unavailable for consolidated historical
 data). Unknown names or an invalid `cell_selection` → `invalid_input`; `forecast_days`>210 →
-`invalid_input`. `start` and
-`end` have no default, must be supplied together as valid `Date`s, must be ordered
-`start <= end`, and override `forecast_days`/`past_days` when used.
+`invalid_input`. `start_date` and
+`end_date` have no default, must be supplied together as valid `Date`s, must be ordered
+`start_date <= end_date`, and override `forecast_days`/`past_days` when used.
 
 **Outputs.**
 
@@ -973,8 +981,9 @@ data). Unknown names or an invalid `cell_selection` → `invalid_input`; `foreca
 names. When `ensemble` is false/omitted, `member_series_returned` is `null`; when
 `ensemble=true` but no extra member keys are returned, it is `0`. `requested_limits.locations`
 is 1 for `place` or `points.length`; `variables` is `daily.size`. Day-window output sets
-`forecast_days`/`past_days` (defaults 92/0); explicit `start`/`end` date ranges set those dates
-non-null and day counts `null`. `forecast_hours`, `past_hours`, `forecast_minutely_15`,
+`forecast_days`/`past_days` (defaults 92/0); explicit `start_date`/`end_date` ranges set
+`requested_limits.start`/`end` non-null and day counts `null`. `forecast_hours`, `past_hours`,
+`forecast_minutely_15`,
 `past_minutely_15`, `start_hour`, and `end_hour` are always `null` (unsupported).
 
 **Bounds and truncation.** `forecast_days` ≤ 210 (documented), `past_days` ≤ 92 (self-imposed —
@@ -983,7 +992,7 @@ upstream flood `past_days` max is not documented), explicit date ranges must sta
 
 **Upstream call plan.** Optional `place` geocoding then
 `GET https://flood-api.open-meteo.com/v1/flood` with `daily`, `forecast_days`/`past_days` or
-`start_date`/`end_date`, `ensemble` (when `true`), `cell_selection`.
+upstream `start_date`/`end_date`, `ensemble` (when `true`), `cell_selection`.
 
 **Branch and error behaviour.** Requesting ensemble-statistic variables for purely historical
 ranges may yield `null` series (not an error). Standard mapping otherwise. `@effect readOnly`;
@@ -998,8 +1007,9 @@ ranges may yield `null` series (not an error). Standard mapping otherwise. `@eff
   **0** flood calls; throws `location_not_found`.
 - *Boundary:* `forecast_days=210` succeeds with exactly 1 `GET /v1/flood`; `211` →
   `invalid_input`, **0** calls.
-- *Boundary:* one-sided `start` without `end`, reversed `start`/`end`, `start` before
-  1984-01-01, or `end` beyond the 210-day forecast horizon → `invalid_input`, **0** calls.
+- *Boundary:* one-sided `start_date` without `end_date`, reversed `start_date`/`end_date`,
+  `start_date` before 1984-01-01, or `end_date` beyond the 210-day forecast horizon →
+  `invalid_input`, **0** calls.
 - *Errors:* 400/429 as above.
 
 **Implementation notes.** No units/temperature params apply; discharge unit (m³/s) comes from
