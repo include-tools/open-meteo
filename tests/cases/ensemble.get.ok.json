@@ -27,8 +27,8 @@
       "\"status\":\"success\"",
       "temperature_2m_member01",
       "temperature_2m_member02",
-      "\"variables_returned\":31",
-      "\"member_series_returned\":30"
+      "\"variables_returned\":40",
+      "\"member_series_returned\":39"
     ],
     "calls": [
       {
